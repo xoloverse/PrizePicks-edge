@@ -143,16 +143,6 @@ def best_embed(entries: list[EntryCandidate], *, refreshed_at: datetime | None, 
     return _footer(e, f"Data {_ago(refreshed_at, now)}")
 
 
-def alerts_embed(picks: list[PricedPick], *, min_edge: float, refreshed_at: datetime | None,
-                 now: datetime | None = None) -> discord.Embed:
-    now = now or datetime.now(timezone.utc)
-    e = discord.Embed(title=f"New pick{'s' if len(picks) != 1 else ''} (edge ≥ {min_edge:+.1%})", color=COLOR_OK)
-    for p in picks[:MAX_FIELDS]:
-        n, v = pick_field(p)
-        e.add_field(name=n, value=v, inline=False)
-    return _footer(e, f"Data {_ago(refreshed_at, now)} • /alerts to change")
-
-
 def _record_line(r: Record) -> str:
     line = f"**{r.won}-{r.lost}**"
     extras = [f"{n} {k}" for k, n in (("push", r.push), ("void", r.void), ("ungraded", r.ungraded)) if n]
@@ -170,7 +160,7 @@ def results_embed(s: ResultsSummary, now: datetime | None = None) -> discord.Emb
             or s.entries_pending or s.mine):
         e.description = "No posted picks in this window yet. Picks count once /picks, /best or an alert shows them."
         return _footer(e)
-    e.description = ("Every pick the bot posted (/picks, /best, alerts), graded against box scores. "
+    e.description = ("Every pick the bot posted (/picks, /best), graded against box scores. "
                      "\"Expected\" is the average fair win % at posting time.")
     e.add_field(name="Picks", value=_record_line(s.picks) + (f"\n{s.pending} waiting for results" if s.pending else ""),
                 inline=False)
@@ -295,9 +285,8 @@ class StatusInfo:
     unmatched_by_reason: Counter = field(default_factory=Counter)
     priced: int = 0
     passing: int = 0
-    next_refresh: datetime | None = None
     refreshing: bool = False
-    cadence: str | None = None          # "active (10 min)" | "idle (60 min)"
+    max_age_minutes: int = 15
     grading: str | None = None          # summary of the last grading run
 
 
@@ -320,11 +309,9 @@ def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
     e.add_field(name="Matching", value=f"{s.unmatched} unmatched props" + (f" ({reasons})" if reasons else ""),
                 inline=False)
     e.add_field(name="Picks", value=f"{s.priced} priced · {s.passing} pass thresholds", inline=False)
-    nxt = "refreshing now…" if s.refreshing else (
-        _clock(s.next_refresh, "%-I:%M %p") if s.next_refresh else "not scheduled")
-    if s.cadence and not s.refreshing:
-        nxt += f" · {s.cadence}"
-    e.add_field(name="Next refresh", value=nxt, inline=False)
+    how = "refreshing now…" if s.refreshing else (
+        f"on demand: /picks, /player, /best and /track refresh first when data is over {s.max_age_minutes} min old")
+    e.add_field(name="Refresh", value=how, inline=False)
     if s.grading:
         e.add_field(name="Grading", value=s.grading, inline=False)
     return _footer(e)

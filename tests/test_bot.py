@@ -83,7 +83,6 @@ def test_status_embed():
                  embeds.SourceHealth("PropLine", NOW - timedelta(hours=2), NOW, "HTTP 429: daily_limit_exceeded")],
         quota_used=990, quota_limit=1000, quota_remaining=10, unmatched=42,
         unmatched_by_reason=Counter({"no_stat_map": 30, "no_market": 12}), priced=300, passing=5,
-        next_refresh=NOW + timedelta(minutes=10),
     )
     d = embeds.status_embed(info, now=NOW).to_dict()
     s = str(d)

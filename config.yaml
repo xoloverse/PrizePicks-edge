@@ -122,9 +122,10 @@ propline:
   reserve_fraction: 0.10
   request_timeout_seconds: 30
 
+# No background refresh: /picks, /player, /best and /track pull fresh data when the last refresh
+# is older than max_age_minutes (a refresh takes ~40s). Grading still runs every grade_minutes.
 polling:
-  active_minutes: 10
-  idle_minutes: 60
+  max_age_minutes: 15
   lookahead_hours: 36
   grade_minutes: 60
 
@@ -135,14 +136,9 @@ matching:
 grading:
   enabled: true
 
-# /alerts posts new passing picks with edge >= the guild's min edge after each refresh.
-alerts:
-  default_min_edge: 0.03
-  max_per_refresh: 5
-
 # Daily cleanup. Picks, entries and grades are never deleted.
 retention:
   odds_snapshots_days: 2
   prop_snapshots_days: 14
   unmatched_days: 30
-  alert_history_days: 14          # rapidfuzz score (0-100) to accept a name match
+  alert_history_days: 14

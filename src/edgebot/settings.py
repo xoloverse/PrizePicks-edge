@@ -17,7 +17,6 @@ class Settings(BaseSettings):
 
     discord_token: SecretStr | None = None
     discord_guild_id: int | None = None
-    alerts_channel_id: int | None = None
     # Reconnect through gateway.discord.gg instead of the regional resume URL Discord hands out.
     # Needed where only that host is reachable (Claude cloud sessions); leave off elsewhere.
     discord_pin_gateway: bool = False
@@ -31,7 +30,7 @@ class Settings(BaseSettings):
     stat_map_path: Path = Path("stat_map.yaml")
     log_level: str = "INFO"
 
-    @field_validator("discord_guild_id", "alerts_channel_id", mode="before")
+    @field_validator("discord_guild_id", mode="before")
     @classmethod
     def _blank_to_none(cls, v):
         return None if v in ("", None) else v
@@ -110,8 +109,8 @@ class Distributions(BaseModel):
 
 
 class Polling(BaseModel):
-    active_minutes: int = 10
-    idle_minutes: int = 60
+    # Data is refreshed only when a command needs it and it is older than this.
+    max_age_minutes: int = 15
     lookahead_hours: int = 36
     grade_minutes: int = 60
 
@@ -121,11 +120,6 @@ class Retention(BaseModel):
     prop_snapshots_days: int = 14
     unmatched_days: int = 30
     alert_history_days: int = 14
-
-
-class Alerts(BaseModel):
-    default_min_edge: float = 0.03
-    max_per_refresh: int = 5
 
 
 class Grading(BaseModel):
@@ -153,7 +147,6 @@ class AppConfig(BaseModel):
     polling: Polling = Field(default_factory=Polling)
     matching: Matching = Field(default_factory=Matching)
     retention: Retention = Field(default_factory=Retention)
-    alerts: Alerts = Field(default_factory=Alerts)
     grading: Grading = Field(default_factory=Grading)
 
     @property

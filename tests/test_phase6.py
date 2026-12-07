@@ -1,10 +1,12 @@
+import asyncio
+from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, text
 
-from edgebot import alerts, grading, retention
+from edgebot import grading, retention
 from edgebot.bot import embeds
 from edgebot.db import init_db, session_scope
 from edgebot.db.models import AlertHistory, Grade, OddsSnapshot, Pick
@@ -13,10 +15,9 @@ from edgebot.entries import EntryCandidate
 from edgebot.matching.matcher import MatchedProp, MatchStatus
 from edgebot.pricing.engine import PricedPick
 from edgebot.pricing.payouts import reference_breakeven
-from edgebot.providers.odds import OddsEvent, QuotaInfo
+from edgebot.providers.odds import OddsEvent
 from edgebot.results import entry_return, summarize
-from edgebot.scheduling import choose_cadence
-from edgebot.settings import Polling, Retention, load_payouts
+from edgebot.settings import Retention, load_payouts
 from edgebot.storage import record_posted_entries, record_posted_picks
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -164,22 +165,7 @@ def test_summarize_picks_and_entries(tmp_path):
                                                      ).to_dict()["description"]
 
 
-# ---------- alerts, retention, cadence, migration ----------
-
-def test_claim_new_alerts(tmp_path):
-    init_db(f"sqlite:///{tmp_path}/a.db")
-    ps = [pick(str(i), f"P {i}", f"T{i}", 1.5, edge=e) for i, e in enumerate([0.08, 0.05, 0.04, 0.01])]
-    assert alerts.get_subscription(1) is None
-    sub = alerts.set_subscription(1, True, None, 555)
-    assert sub.enabled and sub.min_edge == 0.03 and sub.channel_id == 555
-    assert alerts.set_subscription(1, True, 0.045, None).channel_id == 555        # channel kept
-    first = alerts.claim_new_alerts(ps, 0.03, 555, limit=2)
-    assert [p.prop.projection_id for p in first] == ["0", "1"]
-    assert [p.prop.projection_id for p in alerts.claim_new_alerts(ps, 0.03, 555, limit=5)] == ["2"]
-    assert alerts.claim_new_alerts(ps, 0.03, 555, limit=5) == []
-    e = embeds.alerts_embed(first, min_edge=0.03, refreshed_at=NOW, now=NOW).to_dict()
-    assert "New picks" in e["title"] and len(e["fields"]) == 2
-
+# ---------- retention, migration, status ----------
 
 def test_prune_keeps_recent_and_track_record(tmp_path):
     init_db(f"sqlite:///{tmp_path}/p.db")
@@ -196,19 +182,6 @@ def test_prune_keeps_recent_and_track_record(tmp_path):
         assert s.query(OddsSnapshot).count() == 1 and s.query(Pick).count() == 1
 
 
-def test_choose_cadence():
-    pol = Polling(active_minutes=10, idle_minutes=60, lookahead_hours=36)
-    soon, far = [NOW + timedelta(hours=3)], [NOW + timedelta(hours=50)]
-    plenty = QuotaInfo(limit=1000, used=100, remaining=900, reset_at=NOW + timedelta(hours=10))
-    assert choose_cadence(soon, plenty, pol, NOW)[0] == 10
-    m, label = choose_cadence(far, plenty, pol, NOW)
-    assert m == 60 and "no games" in label
-    low = QuotaInfo(limit=1000, used=900, remaining=100, reset_at=NOW + timedelta(hours=10))
-    m, label = choose_cadence(soon, low, pol, NOW, reserve=100, leagues_per_refresh=4)
-    assert m == 60 and "quota" in label
-    assert choose_cadence(soon, QuotaInfo(), pol, NOW)[0] == 10                   # unknown quota: stay active
-
-
 def test_init_db_adds_missing_columns(tmp_path):
     url = f"sqlite:///{tmp_path}/old.db"
     eng = create_engine(url)
@@ -221,7 +194,35 @@ def test_init_db_adds_missing_columns(tmp_path):
 
 
 def test_status_grading_line():
-    info = embeds.StatusInfo(cadence="active (10 min)", grading="last run 3 min ago: 2 won, 1 lost",
-                             next_refresh=NOW + timedelta(minutes=10))
+    info = embeds.StatusInfo(grading="last run 3 min ago: 2 won, 1 lost", max_age_minutes=15)
     s = str(embeds.status_embed(info, now=NOW).to_dict())
-    assert "active (10 min)" in s and "2 won" in s
+    assert "on demand" in s and "15 min" in s and "2 won" in s
+
+
+async def test_refresh_on_demand_only_when_stale(monkeypatch):
+    from edgebot.bot import app as botapp
+    from edgebot.settings import Settings, load_config
+
+    cfg = load_config(Path(__file__).resolve().parents[1] / "config.yaml")
+    bot = botapp.EdgeBot(Settings(discord_guild_id=1, propline_api_key="x"), cfg, PAYOUTS)
+    calls = []
+
+    async def fake_refresh(*a, **k):
+        calls.append(1)
+        await asyncio.sleep(0.01)
+        return SimpleNamespace(board=SimpleNamespace(props=[], errors={}), odds={}, matched=[], picks=[], passing=[])
+
+    monkeypatch.setattr(botapp, "refresh", fake_refresh)
+    monkeypatch.setattr(botapp, "load_aliases", lambda *_: {})
+    monkeypatch.setattr(botapp, "save_snapshot", lambda *a: None)
+    monkeypatch.setattr(botapp, "save_results", lambda *a: None)
+    assert not bot.scheduler.get_jobs()                       # nothing refreshes in the background
+    await asyncio.gather(bot.ensure_fresh(), bot.ensure_fresh())   # two commands at once -> one refresh
+    assert len(calls) == 1 and bot.state.result is not None
+    await bot.ensure_fresh()                                  # fresh data is reused
+    assert len(calls) == 1
+    bot.state.refreshed_at -= timedelta(minutes=cfg.polling.max_age_minutes + 1)
+    await bot.ensure_fresh()                                  # stale -> refresh again
+    assert len(calls) == 2
+    await bot.lines.aclose()
+    await bot.odds.aclose()

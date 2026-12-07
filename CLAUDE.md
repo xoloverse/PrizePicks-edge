@@ -13,9 +13,9 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
    invited with `bot` + `applications.commands` scopes or command sync fails with 403/50001)
 5. ✅ Entry builder (`entries.py`) + `/best [size] [entry_type] [league]` — live-tested 2026-12-07. Ranks by exact EV from payouts.yaml (unverified defaults!); one prop per
    player, 2+ teams, ≤ `max_legs_per_game` per game; legs assumed independent. Posted entries → `entries` table.
-6. 🟡 Scheduler (APScheduler: refresh at active/idle cadence `scheduling.py`, 36h lookahead in `pipeline.py`),
-   `/alerts` (new passing picks, deduped via alert_history), grading (`grading.py`, hourly), `/results`
-   (`results.py`), daily pruning (`retention.py`) — built and unit-tested; **live Discord test pending**
+6. 🟡 On-demand refresh (no background polling: `/picks` `/player` `/best` `/track` refresh first when data is older
+   than `polling.max_age_minutes`, ~40s; 36h lookahead in `pipeline.py`), grading (`grading.py`, hourly APScheduler job),
+   `/results` (`results.py`), daily pruning (`retention.py`) — built and unit-tested; **live Discord test pending**
    + `/track legs:"Siakam U23.5 Pts, ..." entry_type stake to_win` (`tracking.py`): logs the owner's own
    entries (any board line incl. demon/goblin, priced at their line, EV at their real payout); graded with the
    rest, shown in /results under "Your entries", never mixed into the bot's record.
@@ -24,6 +24,7 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
    `/player` 9:00 PM ET for the same game; both read PrizePicks `start_time` per projection)
 
 ## Owner decisions so far
+- No unprompted posts: `/alerts` and the background refresh were removed 2026-12-07 (owner: picks only when asked).
 - Goblin/demon lines: skipped for now (`lines.include_goblin_demon: false`).
 - PropLine plan: **free**. Grading does NOT need Hobby: it uses the free `/scores` + `/events/{id}/stats`
   endpoints (the paid `/results` endpoint is 403 on free and isn't used). Owner asked to "build grading for later";
