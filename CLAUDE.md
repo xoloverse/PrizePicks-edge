@@ -11,8 +11,7 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 4. ✅ Discord bot `/picks` `/player` `/status` — live-tested in the owner's server 2026-12-07
    (start with `python -m edgebot.bot`; needs DISCORD_TOKEN + DISCORD_GUILD_ID env vars; the bot must be
    invited with `bot` + `applications.commands` scopes or command sync fails with 403/50001)
-5. 🟡 Entry builder (`entries.py`) + `/best [size] [entry_type] [league]` — built and unit-tested;
-   **live Discord test pending**. Ranks by exact EV from payouts.yaml (unverified defaults!); one prop per
+5. ✅ Entry builder (`entries.py`) + `/best [size] [entry_type] [league]` — live-tested 2026-12-07. Ranks by exact EV from payouts.yaml (unverified defaults!); one prop per
    player, 2+ teams, ≤ `max_legs_per_game` per game; legs assumed independent. Posted entries → `entries` table.
 6. ⬜ Scheduler (APScheduler, active/idle cadence, 36h lookahead), alerts, grading, `/results`,
    DB retention pruning (odds_snapshots grows ~20k rows/refresh)
