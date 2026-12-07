@@ -16,6 +16,8 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 6. ⬜ Scheduler (APScheduler, active/idle cadence, 36h lookahead), alerts, grading, `/results`,
    DB retention pruning (odds_snapshots grows ~20k rows/refresh)
 7. ⬜ Dockerfile, railway.toml, README (Railway Hobby + Postgres)
+   + confirm game start times against a second, direct source (2026-12-07: `/picks` showed 9:10 PM ET and
+   `/player` 9:00 PM ET for the same game; both read PrizePicks `start_time` per projection)
 
 ## Owner decisions so far
 - Goblin/demon lines: skipped for now (`lines.include_goblin_demon: false`).
@@ -25,6 +27,8 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
   and need `one_sided.extra_min_edge` more edge.
 - Edge reference: **lowest break-even** (`edge_reference: best`, currently 6-Flex 54.21%).
 - Ask the owner before adding any paid service.
+- payouts.yaml stays unverified (owner OK with that, 2026-12-07). Priority is the best picks: rank and
+  filter picks on fair win % / edge; entry EVs are secondary.
 
 ## Verified data facts (2026-12-06)
 - PrizePicks: `partner-api.prizepicks.com/projections?league_id=..` works; `api.prizepicks.com` is
