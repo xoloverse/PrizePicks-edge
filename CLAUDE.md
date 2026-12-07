@@ -8,8 +8,9 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 1. ✅ Skeleton, config, DB models, PrizePicks client (`python -m edgebot.cli`)
 2. ✅ PropLine client + matching (`python -m edgebot.match_report`)
 3. ✅ De-vig/edge math + tests (`python -m edgebot.picks_report [--all]`)
-4. 🟡 Discord bot `/picks` `/player` `/status` — built and unit-tested; **live Discord test pending**
-   (start with `python -m edgebot.bot`; needs DISCORD_TOKEN + DISCORD_GUILD_ID env vars)
+4. ✅ Discord bot `/picks` `/player` `/status` — live-tested in the owner's server 2026-12-07
+   (start with `python -m edgebot.bot`; needs DISCORD_TOKEN + DISCORD_GUILD_ID env vars; the bot must be
+   invited with `bot` + `applications.commands` scopes or command sync fails with 403/50001)
 5. ⬜ Entry builder + `/best`
 6. ⬜ Scheduler (APScheduler, active/idle cadence, 36h lookahead), alerts, grading, `/results`,
    DB retention pruning (odds_snapshots grows ~20k rows/refresh)
