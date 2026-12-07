@@ -1,4 +1,4 @@
-"""Discord bot: /picks, /player, /status (slash commands, one server only).
+"""Discord bot: /picks, /player, /best, /status (slash commands, one server only).
 
     python -m edgebot.bot
 """
@@ -22,7 +22,8 @@ from ..pipeline import RefreshResult, refresh
 from ..providers.lines import LinesProvider, filter_props, make_lines_provider
 from ..providers.odds.propline import PropLineOddsProvider
 from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
-from ..storage import record_posted_picks
+from ..entries import build_entries
+from ..storage import record_posted_entries, record_posted_picks
 from . import embeds
 
 log = logging.getLogger("edgebot.bot")
@@ -188,6 +189,48 @@ def register_commands(bot: EdgeBot) -> None:
             await interaction.followup.send(f"No current standard props found for **{name}**.", ephemeral=True)
             return
         await interaction.followup.send(embed=embeds.player_embed(display, rows, bot.state.refreshed_at))
+
+    sizes = sorted(set(bot.payouts.power) | set(bot.payouts.flex))
+
+    @tree.command(name="best", description="Highest-EV PrizePicks entry built from the current passing picks")
+    @app_commands.describe(size="Number of legs", entry_type="Power (all must hit) or Flex",
+                           league="Only use picks from one league")
+    @app_commands.choices(
+        size=[app_commands.Choice(name=str(n), value=n) for n in sizes],
+        entry_type=[app_commands.Choice(name="Power", value="power"), app_commands.Choice(name="Flex", value="flex")],
+    )
+    @app_commands.autocomplete(league=league_autocomplete)
+    async def best_cmd(interaction: discord.Interaction, size: app_commands.Choice[int] | None = None,
+                       entry_type: app_commands.Choice[str] | None = None, league: str | None = None) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        if await _not_ready(interaction, bot):
+            return
+        league = league.upper() if league else None
+        if league and league not in leagues:
+            await interaction.followup.send(f"Unknown league `{league}`. Options: {', '.join(leagues)}", ephemeral=True)
+            return
+        n = size.value if size else None
+        t = entry_type.value if entry_type else None
+        if n is not None and t is not None and n not in (bot.payouts.power if t == "power" else bot.payouts.flex):
+            await interaction.followup.send(f"There is no {n}-pick {t.capitalize()} entry in payouts.yaml.",
+                                            ephemeral=True)
+            return
+        pool = [p for p in bot.state.result.passing if league is None or p.prop.league == league]
+        max_pg = bot.config.thresholds.max_legs_per_game
+        entries = await asyncio.to_thread(
+            build_entries, pool, bot.payouts, max_legs_per_game=max_pg,
+            sizes=[n] if n else None, entry_types=[t] if t else None)
+        if entries:
+            try:
+                await asyncio.to_thread(record_posted_entries, entries[:1])
+            except Exception:
+                log.exception("Could not record posted entry")
+        await interaction.followup.send(embed=embeds.best_embed(
+            entries, refreshed_at=bot.state.refreshed_at, pool=len(pool), size=n, entry_type=t, league=league,
+            max_per_game=max_pg))
 
     @tree.command(name="status", description="Data freshness, API usage and match stats")
     async def status_cmd(interaction: discord.Interaction) -> None:

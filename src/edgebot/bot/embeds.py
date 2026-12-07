@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import discord
 
 from ..matching.matcher import MatchedProp
+from ..entries import EntryCandidate
 from ..pricing.engine import PricedPick
 
 ET = ZoneInfo("America/New_York")
@@ -79,6 +80,50 @@ def picks_embed(picks: list[PricedPick], *, league: str | None, min_edge: float 
         e.description = ("No picks clear the thresholds right now"
                          + (f" (min edge {min_edge:+.1%})" if min_edge is not None else "")
                          + (f". {near_misses} props were priced but fell short." if near_misses else "."))
+    return _footer(e, f"Data {_ago(refreshed_at, now)}")
+
+
+def _leg_line(p: PricedPick) -> str:
+    pr = p.prop
+    side = "Over" if p.side == "over" else "Under"
+    est = " *est*" if p.estimated else ""
+    return (f"**{pr.player_name}** — {pr.stat_type} {side} {pr.effective_line:g} · "
+            f"fair {p.fair_prob:.1%} · {pr.league} {_game_time(pr.start_time)}{est}")
+
+
+def _short_leg(p: PricedPick) -> str:
+    pr = p.prop
+    return f"{pr.player_name.split()[-1]} {'O' if p.side == 'over' else 'U'}{pr.effective_line:g}"
+
+
+def best_embed(entries: list[EntryCandidate], *, refreshed_at: datetime | None, pool: int,
+               size: int | None = None, entry_type: str | None = None, league: str | None = None,
+               max_per_game: int = 2, now: datetime | None = None) -> discord.Embed:
+    """`entries`: best entry per type/size, best EV first (entries.build_entries)."""
+    now = now or datetime.now(timezone.utc)
+    scope = " · ".join(x for x in (league, f"{size} picks" if size else None,
+                                    entry_type.capitalize() if entry_type else None) if x)
+    if not entries:
+        e = discord.Embed(title="Best entry" + (f" — {scope}" if scope else ""), color=COLOR_WARN)
+        e.description = (f"No +EV entry right now from {pool} passing pick{'s' if pool != 1 else ''}"
+                         + (" (need at least 2 legs from 2 different teams)." if pool < 2 else "."))
+        return _footer(e, f"Data {_ago(refreshed_at, now)}")
+    top = entries[0]
+    e = discord.Embed(title=f"Best entry: {top.label}" + (f" — {league}" if league else ""), color=COLOR_OK)
+    other = {t: v for t, v in top.evs.items() if t != top.entry_type}
+    alt = "".join(f" · as {t.capitalize()}: {v - 1:+.1%}" for t, v in other.items())
+    e.description = (f"EV **{top.ev_pct:+.1%}** per unit staked (expected return {top.ev:.3f}×) · "
+                     f"all {top.size} hit: {top.p_all_hit:.1%}{alt}\n\n"
+                     + "\n".join(_leg_line(p) for p in top.legs))
+    rest = entries[1:MAX_FIELDS + 1]
+    if rest:
+        e.add_field(name="Other sizes", value="\n".join(
+            f"**{x.label}** {x.ev_pct:+.1%} — {', '.join(_short_leg(p) for p in x.legs)}" for x in rest)[:1024],
+            inline=False)
+    e.add_field(name="How this is built", value=(
+        f"Best combination of the {pool} picks that pass thresholds. One prop per player, legs from 2+ teams, "
+        f"max {max_per_game} legs per game. Legs are treated as independent. Payouts come from payouts.yaml: check them "
+        "in the app."), inline=False)
     return _footer(e, f"Data {_ago(refreshed_at, now)}")
 
 
