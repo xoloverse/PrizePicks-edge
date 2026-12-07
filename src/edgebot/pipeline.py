@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 
 from .matching.matcher import MatchedProp, PropMatcher
 from .matching.names import NameMatcher
@@ -33,10 +34,14 @@ class RefreshResult:
 
 async def refresh(config: AppConfig, payouts: Payouts, stat_map: StatMap, lines: LinesProvider,
                   odds_provider: OddsProvider, leagues: list[str] | None = None,
-                  aliases: dict[str, dict[str, str]] | None = None) -> RefreshResult:
+                  aliases: dict[str, dict[str, str]] | None = None,
+                  now: datetime | None = None) -> RefreshResult:
     leagues = leagues or config.enabled_leagues
     board = await lines.fetch_board(leagues)
-    props = filter_props(board.props, config)
+    # Only price games inside the lookahead window; a league with nothing in it costs no odds request.
+    now = now or datetime.now(timezone.utc)
+    horizon = now + timedelta(hours=config.polling.lookahead_hours)
+    props = [p for p in filter_props(board.props, config) if now < p.start_time <= horizon]
     result = RefreshResult(board=board)
 
     by_league: dict[str, list] = defaultdict(list)

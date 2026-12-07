@@ -11,6 +11,7 @@ Verified against live responses on 2026-12-06:
   Outcome:  name ("Over"/"Under", "Yes"/"No", or "N+ Stat"), description
             (player name), point, price (American), last_seen_at, player_id,
             player_team
+Full API schema: GET https://api.prop-line.com/openapi.json (no quota cost).
 """
 from __future__ import annotations
 
@@ -190,3 +191,24 @@ class PropLineOddsProvider(OddsProvider):
         payload = await self._get(f"sports/{lc.odds_sport_key}/events")
         events, _ = parse_odds_payload(payload, league, set(), set())
         return events
+
+    # ---------- grading (free tier; verified 2026-12-07) ----------
+    # GET sports/{sport}/scores?days_from=N -> [{id, home_team, away_team, commence_time,
+    #     status: upcoming | in_progress | final, home_score, away_score, ...}]
+    # GET sports/{sport}/events/{id}/stats -> {id, status, stats: [{player_name, player_id,
+    #     team_abbr, stat_type, stat_value}]}.  Zero stats are listed explicitly; players who
+    #     didn't play are absent. NHL names are abbreviated ("A. Levshunov").
+
+    async def fetch_scores(self, league: str, days_from: int = 3) -> list[dict]:
+        lc = self.config.leagues[league]
+        payload = await self._get(f"sports/{lc.odds_sport_key}/scores", {"days_from": days_from}, essential=True)
+        if not isinstance(payload, list):
+            raise PropLineError(f"unexpected scores response type {type(payload).__name__}")
+        return payload
+
+    async def fetch_event_stats(self, league: str, event_id: str) -> dict:
+        lc = self.config.leagues[league]
+        payload = await self._get(f"sports/{lc.odds_sport_key}/events/{event_id}/stats", essential=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get("stats"), list):
+            raise PropLineError("unexpected stats response")
+        return payload

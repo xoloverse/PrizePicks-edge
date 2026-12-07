@@ -13,15 +13,18 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
    invited with `bot` + `applications.commands` scopes or command sync fails with 403/50001)
 5. ✅ Entry builder (`entries.py`) + `/best [size] [entry_type] [league]` — live-tested 2026-12-07. Ranks by exact EV from payouts.yaml (unverified defaults!); one prop per
    player, 2+ teams, ≤ `max_legs_per_game` per game; legs assumed independent. Posted entries → `entries` table.
-6. ⬜ Scheduler (APScheduler, active/idle cadence, 36h lookahead), alerts, grading, `/results`,
-   DB retention pruning (odds_snapshots grows ~20k rows/refresh)
+6. 🟡 Scheduler (APScheduler: refresh at active/idle cadence `scheduling.py`, 36h lookahead in `pipeline.py`),
+   `/alerts` (new passing picks, deduped via alert_history), grading (`grading.py`, hourly), `/results`
+   (`results.py`), daily pruning (`retention.py`) — built and unit-tested; **live Discord test pending**
 7. ⬜ Dockerfile, railway.toml, README (Railway Hobby + Postgres)
    + confirm game start times against a second, direct source (2026-12-07: `/picks` showed 9:10 PM ET and
    `/player` 9:00 PM ET for the same game; both read PrizePicks `start_time` per projection)
 
 ## Owner decisions so far
 - Goblin/demon lines: skipped for now (`lines.include_goblin_demon: false`).
-- PropLine plan: **free** now; `propline.plan: hobby` later enables grading (results endpoint is 403 on free).
+- PropLine plan: **free**. Grading does NOT need Hobby: it uses the free `/scores` + `/events/{id}/stats`
+  endpoints (the paid `/results` endpoint is 403 on free and isn't used). Owner asked to "build grading for later";
+  it turned out to work on free, so it's on (`grading.enabled`).
 - Soccer: **EPL only**, priced with "Option A" (one-sided margin calibration, `pricing/one_sided.py`);
   UCL/La Liga/Bundesliga kept in config with `enabled: false`. EPL picks tagged estimated/one-sided
   and need `one_sided.extra_min_edge` more edge.
@@ -34,12 +37,20 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - PrizePicks: `partner-api.prizepicks.com/projections?league_id=..` works; `api.prizepicks.com` is
   DataDome-captcha'd. 2s between league requests caused HTTP 429; 6s is fine.
 - PropLine: base `https://api.prop-line.com/v1`, header `X-API-Key`; `/sports/{key}/odds?markets=a,b`
-  returns all events for a league in ONE request (1 quota unit). X-Daily-* quota headers lag across
+  returns all events for a league in ONE request (1 quota unit). Full schema: `GET /openapi.json` (free). X-Daily-* quota headers lag across
   servers → QuotaTracker keeps the max. Pinnacle posts NBA/NFL/NHL player props. DFS books are excluded
   as price sources (`excluded_books`). Soccer player props are one-sided only.
+
+## Verified grading facts (2026-12-07)
+- `/sports/{s}/scores?days_from=N`: status `upcoming | in_progress | final`. `/events/{id}/stats`: rows of
+  {player_name, team_abbr, stat_type, stat_value}; zeros are listed, DNP players are absent (→ void), team rows
+  have an empty name, NHL names are abbreviated ("C. McDavid"). stat_type = market minus `player_`/`goalie_`,
+  except NHL points → `points_nhl` (`grading.STAT_OVERRIDES`).
 
 ## Running in a Claude cloud session
 - Venv: `uv venv -p python3.12 .venv && uv pip install -p .venv -e ".[dev]"`; tests: `.venv/bin/pytest -q`.
 - The PropLine key is a network secret injected by the proxy; run CLIs with
   `PROPLINE_API_KEY=proxy-injected` (any placeholder). Never print or commit real keys.
-- Discord hosts (`discord.com`, `gateway.discord.gg`) are allowed in the Default environment.
+- Discord hosts (`discord.com`, `gateway.discord.gg`) are allowed in the Default environment, but Discord's
+  regional resume hosts (`gateway-us-east1-*.discord.gg`) are not: run the bot with `DISCORD_PIN_GATEWAY=true`
+  or it can't reconnect after a gateway drop (seen 2026-12-07).

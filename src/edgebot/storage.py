@@ -47,6 +47,8 @@ def _ensure_picks(s, picks: list[PricedPick], now: datetime) -> tuple[dict[PickK
             player_name=pr.player_name, team=pr.team, game_id=pr.game_id, stat_type=pr.stat_type,
             line=pr.effective_line, side=p.side, fair_prob=p.fair_prob, breakeven=p.breakeven.prob,
             edge=p.edge, estimated=p.estimated, books=pick_books_json(p), start_time=pr.start_time,
+            odds_event_id=p.matched.event.event_id if p.matched.event else None, market=p.matched.market,
+            book_player_name=p.matched.book_player_name,
         )
         s.add(row)
         s.flush()

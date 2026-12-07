@@ -11,6 +11,7 @@ import discord
 from ..matching.matcher import MatchedProp
 from ..entries import EntryCandidate
 from ..pricing.engine import PricedPick
+from ..results import Record, ResultsSummary
 
 ET = ZoneInfo("America/New_York")
 DISCLAIMER = "Odds-based estimates, not guarantees. For entertainment. Play responsibly."
@@ -127,6 +128,54 @@ def best_embed(entries: list[EntryCandidate], *, refreshed_at: datetime | None, 
     return _footer(e, f"Data {_ago(refreshed_at, now)}")
 
 
+def alerts_embed(picks: list[PricedPick], *, min_edge: float, refreshed_at: datetime | None,
+                 now: datetime | None = None) -> discord.Embed:
+    now = now or datetime.now(timezone.utc)
+    e = discord.Embed(title=f"New pick{'s' if len(picks) != 1 else ''} (edge ≥ {min_edge:+.1%})", color=COLOR_OK)
+    for p in picks[:MAX_FIELDS]:
+        n, v = pick_field(p)
+        e.add_field(name=n, value=v, inline=False)
+    return _footer(e, f"Data {_ago(refreshed_at, now)} • /alerts to change")
+
+
+def _record_line(r: Record) -> str:
+    line = f"**{r.won}-{r.lost}**"
+    extras = [f"{n} {k}" for k, n in (("push", r.push), ("void", r.void), ("ungraded", r.ungraded)) if n]
+    if extras:
+        line += f" ({', '.join(extras)})"
+    if r.hit_rate is not None:
+        line += f" · hit {r.hit_rate:.1%} vs expected {r.expected_rate:.1%}"
+    return line
+
+
+def results_embed(s: ResultsSummary, now: datetime | None = None) -> discord.Embed:
+    scope = f"last {s.days} day{'s' if s.days != 1 else ''}" + (f" · {s.league}" if s.league else "")
+    e = discord.Embed(title=f"Results — {scope}", color=COLOR_INFO)
+    if not (s.picks.decided or s.picks.push or s.picks.void or s.picks.ungraded or s.pending or s.entries_settled
+            or s.entries_pending):
+        e.description = "No posted picks in this window yet. Picks count once /picks, /best or an alert shows them."
+        return _footer(e)
+    e.description = ("Every pick the bot posted (/picks, /best, alerts), graded against box scores. "
+                     "\"Expected\" is the average fair win % at posting time.")
+    e.add_field(name="Picks", value=_record_line(s.picks) + (f"\n{s.pending} waiting for results" if s.pending else ""),
+                inline=False)
+    if len(s.by_league) > 1:
+        e.add_field(name="By league", value="\n".join(f"{lg}: {_record_line(r)}" for lg, r in s.by_league.items())[:1024],
+                    inline=False)
+    if s.entries_settled or s.entries_pending:
+        if s.entries_settled:
+            v = (f"{s.entries_settled} settled · returned {s.entries_returned:.2f} units on {s.entries_staked:.0f} staked "
+                 f"(ROI {s.entries_roi:+.1%})")
+            v += "".join(f"\n{k.replace('_', ' ').title()}: {c} · returned {r:.2f}" for k, (c, r) in
+                         sorted(s.entries_by_key.items()))
+        else:
+            v = "none settled yet"
+        if s.entries_pending:
+            v += f"\n{s.entries_pending} pending"
+        e.add_field(name="Entries from /best (1 unit each)", value=v[:1024], inline=False)
+    return _footer(e, "Payouts from payouts.yaml")
+
+
 @dataclass
 class PlayerLine:
     stat: str
@@ -188,6 +237,8 @@ class StatusInfo:
     passing: int = 0
     next_refresh: datetime | None = None
     refreshing: bool = False
+    cadence: str | None = None          # "active (10 min)" | "idle (60 min)"
+    grading: str | None = None          # summary of the last grading run
 
 
 def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
@@ -211,7 +262,11 @@ def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
     e.add_field(name="Picks", value=f"{s.priced} priced · {s.passing} pass thresholds", inline=False)
     nxt = "refreshing now…" if s.refreshing else (
         s.next_refresh.astimezone(ET).strftime("%-I:%M %p ET") if s.next_refresh else "not scheduled")
+    if s.cadence and not s.refreshing:
+        nxt += f" · {s.cadence}"
     e.add_field(name="Next refresh", value=nxt, inline=False)
+    if s.grading:
+        e.add_field(name="Grading", value=s.grading, inline=False)
     return _footer(e)
 
 

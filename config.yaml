@@ -109,8 +109,9 @@ distributions:
 
 propline:
   base_url: https://api.prop-line.com/v1
-  # free  = odds only, 1,000 req/day; picks are recorded as "ungraded".
-  # hobby = $9/mo, 5,000 req/day, enables grading via the results endpoint.
+  # free  = 1,000 req/day. hobby = $9/mo, 5,000 req/day.
+  # Grading works on free: it uses the free /scores and /events/{id}/stats endpoints
+  # (the paid /results endpoint isn't needed).
   plan: free
   # Fallback daily limits if the X-Daily-* headers are missing.
   daily_limits: {free: 1000, hobby: 5000}
@@ -125,4 +126,20 @@ polling:
   grade_minutes: 60
 
 matching:
-  fuzzy_threshold: 90          # rapidfuzz score (0-100) to accept a name match
+  fuzzy_threshold: 90
+
+# Settle posted picks against PropLine box scores (~1 request per league per run + 1 per finished game).
+grading:
+  enabled: true
+
+# /alerts posts new passing picks with edge >= the guild's min edge after each refresh.
+alerts:
+  default_min_edge: 0.03
+  max_per_refresh: 5
+
+# Daily cleanup. Picks, entries and grades are never deleted.
+retention:
+  odds_snapshots_days: 2
+  prop_snapshots_days: 14
+  unmatched_days: 30
+  alert_history_days: 14          # rapidfuzz score (0-100) to accept a name match

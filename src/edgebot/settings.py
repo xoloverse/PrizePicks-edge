@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     discord_token: SecretStr | None = None
     discord_guild_id: int | None = None
     alerts_channel_id: int | None = None
+    # Reconnect through gateway.discord.gg instead of the regional resume URL Discord hands out.
+    # Needed where only that host is reachable (Claude cloud sessions); leave off elsewhere.
+    discord_pin_gateway: bool = False
     propline_api_key: SecretStr | None = None
     apify_token: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
@@ -91,11 +94,6 @@ class PropLineConfig(BaseModel):
     request_timeout_seconds: float = 30
 
     @property
-    def grading_enabled(self) -> bool:
-        """Resolved-prop results are Hobby+ (free tier gets HTTP 403)."""
-        return self.plan != "free"
-
-    @property
     def daily_limit(self) -> int:
         return self.daily_limits.get(self.plan, 1000)
 
@@ -118,6 +116,22 @@ class Polling(BaseModel):
     grade_minutes: int = 60
 
 
+class Retention(BaseModel):
+    odds_snapshots_days: int = 2
+    prop_snapshots_days: int = 14
+    unmatched_days: int = 30
+    alert_history_days: int = 14
+
+
+class Alerts(BaseModel):
+    default_min_edge: float = 0.03
+    max_per_refresh: int = 5
+
+
+class Grading(BaseModel):
+    enabled: bool = True
+
+
 class Matching(BaseModel):
     fuzzy_threshold: int = 90
 
@@ -137,6 +151,9 @@ class AppConfig(BaseModel):
     distributions: Distributions = Field(default_factory=Distributions)
     polling: Polling = Field(default_factory=Polling)
     matching: Matching = Field(default_factory=Matching)
+    retention: Retention = Field(default_factory=Retention)
+    alerts: Alerts = Field(default_factory=Alerts)
+    grading: Grading = Field(default_factory=Grading)
 
     @property
     def enabled_leagues(self) -> list[str]:

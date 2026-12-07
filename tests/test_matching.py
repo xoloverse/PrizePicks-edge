@@ -120,8 +120,8 @@ def test_quota_rolls_over_after_reset():
 def test_plan_flag():
     cfg = load_config(ROOT / "config.yaml")
     assert cfg.propline.plan == "free"
-    assert not cfg.propline.grading_enabled and cfg.propline.daily_limit == 1000
+    assert cfg.propline.daily_limit == 1000 and cfg.grading.enabled   # grading uses free endpoints
     cfg.propline.plan = "hobby"
-    assert cfg.propline.grading_enabled and cfg.propline.daily_limit == 5000
+    assert cfg.propline.daily_limit == 5000
     assert "prizepicks" in cfg.excluded_books
     assert cfg.leagues["UCL"].odds_sport_key == "soccer_uefa_champions_league"
