@@ -62,6 +62,9 @@ thresholds:
   odds_max_age_minutes: 15
   max_legs_per_game: 2
 
+# Time zone for game and refresh times shown in Discord and the CLI reports.
+display_timezone: America/Los_Angeles
+
 # Which side of a pick we compare against. "best" = the lowest per-leg
 # break-even among all entry types in payouts.yaml (what the entry builder can
 # reach); or name one, e.g. "power_2", "flex_5".

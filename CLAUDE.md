@@ -16,6 +16,9 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 6. 🟡 Scheduler (APScheduler: refresh at active/idle cadence `scheduling.py`, 36h lookahead in `pipeline.py`),
    `/alerts` (new passing picks, deduped via alert_history), grading (`grading.py`, hourly), `/results`
    (`results.py`), daily pruning (`retention.py`) — built and unit-tested; **live Discord test pending**
+   + `/track legs:"Siakam U23.5 Pts, ..." entry_type stake to_win` (`tracking.py`): logs the owner's own
+   entries (any board line incl. demon/goblin, priced at their line, EV at their real payout); graded with the
+   rest, shown in /results under "Your entries", never mixed into the bot's record.
 7. ⬜ Dockerfile, railway.toml, README (Railway Hobby + Postgres)
    + confirm game start times against a second, direct source (2026-12-07: `/picks` showed 9:10 PM ET and
    `/player` 9:00 PM ET for the same game; both read PrizePicks `start_time` per projection)
@@ -30,6 +33,8 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
   and need `one_sided.extra_min_edge` more edge.
 - Edge reference: **lowest break-even** (`edge_reference: best`, currently 6-Flex 54.21%).
 - Ask the owner before adding any paid service.
+- Times shown in Pacific (`display_timezone: America/Los_Angeles`); the owner's PrizePicks app is in PT.
+- Real slip 2026-12-06: 6-pick Power paid 55.75× (payouts.yaml says 37.5×) — payouts vary by lineup.
 - payouts.yaml stays unverified (owner OK with that, 2026-12-07). Priority is the best picks: rank and
   filter picks on fair win % / edge; entry EVs are secondary.
 

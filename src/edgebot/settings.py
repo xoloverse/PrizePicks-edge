@@ -147,6 +147,7 @@ class AppConfig(BaseModel):
     thresholds: Thresholds = Field(default_factory=Thresholds)
     propline: PropLineConfig = Field(default_factory=PropLineConfig)
     edge_reference: str = "best"
+    display_timezone: str = "America/Los_Angeles"   # game/refresh times in Discord and CLI reports
     one_sided: OneSided = Field(default_factory=OneSided)
     distributions: Distributions = Field(default_factory=Distributions)
     polling: Polling = Field(default_factory=Polling)

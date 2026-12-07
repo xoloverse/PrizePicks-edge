@@ -117,6 +117,7 @@ class Pick(Base):
     odds_event_id: Mapped[str | None] = mapped_column(String(128), index=True)
     market: Mapped[str | None] = mapped_column(String(64))
     book_player_name: Mapped[str | None] = mapped_column(String(128))
+    source: Mapped[str | None] = mapped_column(String(8))     # None = bot, "user" = /track leg
 
     grade: Mapped["Grade | None"] = relationship(back_populates="pick", uselist=False)
 
@@ -132,6 +133,9 @@ class Entry(Base):
     ev: Mapped[float] = mapped_column(Float)                 # expected return per 1 unit staked
     power_ev: Mapped[float | None] = mapped_column(Float)
     flex_ev: Mapped[float | None] = mapped_column(Float)
+    source: Mapped[str | None] = mapped_column(String(8))     # None = /best, "user" = /track
+    stake: Mapped[float | None] = mapped_column(Float)         # /track: dollars staked
+    to_win: Mapped[float | None] = mapped_column(Float)        # /track: payout if every leg hits
     legs: Mapped[list["EntryLeg"]] = relationship(back_populates="entry", cascade="all, delete-orphan")
 
 

@@ -1,4 +1,4 @@
-"""Discord bot: /picks, /player, /best, /alerts, /results, /status (slash commands, one server only).
+"""Discord bot: /picks, /player, /best, /track, /alerts, /results, /status (slash commands, one server only).
 
     python -m edgebot.bot
 """
@@ -29,7 +29,9 @@ from ..grading import run_grading
 from ..results import summarize
 from ..retention import prune
 from ..scheduling import choose_cadence
-from ..storage import record_posted_entries, record_posted_picks
+from ..pricing.engine import PricingEngine
+from ..storage import record_posted_entries, record_posted_picks, record_tracked_entry
+from ..tracking import track_entry, tracked_ev
 from . import embeds
 
 log = logging.getLogger("edgebot.bot")
@@ -55,6 +57,7 @@ class EdgeBot(commands.Bot):
     def __init__(self, settings: Settings, config: AppConfig, payouts: Payouts):
         super().__init__(command_prefix=commands.when_mentioned, intents=discord.Intents.default())
         self.settings, self.config, self.payouts = settings, config, payouts
+        embeds.set_display_timezone(config.display_timezone)
         self.stat_map = StatMap.load(settings.stat_map_path)
         self.state = BotState()
         self.lines: LinesProvider = make_lines_provider(settings, config)
@@ -322,6 +325,45 @@ def register_commands(bot: EdgeBot) -> None:
         await interaction.followup.send(embed=embeds.best_embed(
             entries, refreshed_at=bot.state.refreshed_at, pool=len(pool), size=n, entry_type=t, league=league,
             max_per_game=max_pg))
+
+    @tree.command(name="track", description="Track an entry you placed so it gets graded in /results")
+    @app_commands.describe(
+        legs="e.g. Schaefer U0.5 Ast, Giannis U0.5 3PTM, Siakam U23.5 Pts (comma-separated)",
+        entry_type="Power or Flex", stake="Dollars staked", to_win="Payout if every leg hits (from your slip)")
+    @app_commands.choices(entry_type=[app_commands.Choice(name="Power", value="power"),
+                                      app_commands.Choice(name="Flex", value="flex")])
+    async def track_cmd(interaction: discord.Interaction, legs: str, entry_type: app_commands.Choice[str],
+                        stake: app_commands.Range[float, 0.01, 100000.0],
+                        to_win: app_commands.Range[float, 0.01, 10000000.0]) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        if await _not_ready(interaction, bot):
+            return
+        res, t = bot.state.result, entry_type.value
+        aliases = await asyncio.to_thread(load_aliases, True)
+        engine = PricingEngine(bot.config, bot.payouts, res.calibration)
+        tr = track_entry(legs, res.board.props, res.odds, bot.config, bot.stat_map, engine, aliases)
+        errors = list(tr.errors)
+        sizes = bot.payouts.power if t == "power" else bot.payouts.flex
+        if tr.legs and not errors and len(tr.legs) not in sizes:
+            errors.append(f"PrizePicks has no {len(tr.legs)}-pick {t.capitalize()} (sizes: {', '.join(map(str, sizes))})")
+        if to_win <= stake:
+            errors.append("`to_win` is the total payout if every leg hits; it should be more than the stake")
+        if not tr.legs and not errors:
+            errors.append("No legs found. Example: `Schaefer U0.5 Ast, Siakam U23.5 Pts`")
+        if errors:
+            await interaction.followup.send(embed=embeds.track_embed(
+                None, tr.legs, entry_type=t, stake=stake, to_win=to_win, ev=None, errors=errors), ephemeral=True)
+            return
+        probs = [tl.fair_prob for tl in tr.legs]
+        ev = tracked_ev(probs, t, to_win / stake, bot.payouts) if all(p is not None for p in probs) else None
+        entry_id = await asyncio.to_thread(record_tracked_entry, tr.legs, t, stake, to_win, ev)
+        notes = [f"`{tl.parsed.text}`: not priced ({tl.no_price_reason}); it will still be graded"
+                 for tl in tr.legs if tl.fair_prob is None]
+        await interaction.followup.send(embed=embeds.track_embed(
+            entry_id, tr.legs, entry_type=t, stake=stake, to_win=to_win, ev=ev, errors=notes or None))
 
     @tree.command(name="alerts", description="Post new picks automatically after each refresh")
     @app_commands.describe(enabled="Turn alerts on or off",

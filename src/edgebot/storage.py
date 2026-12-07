@@ -8,6 +8,7 @@ from sqlalchemy import select
 from .db import session_scope
 from .db.models import Entry, EntryLeg, Pick
 from .entries import EntryCandidate
+from .tracking import TrackedLeg
 from .pricing.engine import PricedPick
 
 
@@ -87,3 +88,33 @@ def record_posted_entries(entries: list[EntryCandidate]) -> int:
                         legs=[EntryLeg(pick_id=i) for i in leg_ids]))
             new += 1
     return new
+
+
+def record_tracked_entry(legs: list[TrackedLeg], entry_type: str, stake: float, to_win: float,
+                         ev: float | None) -> int:
+    """Store a /track entry (source="user") and its legs; returns the entry id."""
+    now = datetime.now(timezone.utc)
+    with session_scope() as s:
+        rows = []
+        for tl in legs:
+            pr, mp, pk = tl.prop, tl.matched, tl.priced
+            fair = tl.fair_prob
+            row = Pick(
+                created_at=now, posted=False, source="user", projection_id=pr.projection_id, league=pr.league,
+                player_name=pr.player_name, team=pr.team, game_id=pr.game_id, stat_type=pr.stat_type,
+                line=tl.parsed.line, side=tl.parsed.side, fair_prob=fair if fair is not None else 0.0,
+                breakeven=pk.breakeven.prob if pk else 0.0,
+                edge=(fair - pk.breakeven.prob) if pk and fair is not None else 0.0,
+                estimated=bool(pk and pk.estimated), books=pick_books_json(pk) if pk else None,
+                start_time=pr.start_time,
+                odds_event_id=mp.event.event_id if mp and mp.event else None,
+                market=mp.market if mp else None, book_player_name=mp.book_player_name if mp else None,
+            )
+            s.add(row)
+            rows.append(row)
+        s.flush()
+        entry = Entry(created_at=now, size=len(rows), entry_type=entry_type, ev=ev if ev is not None else 0.0,
+                      source="user", stake=stake, to_win=to_win, legs=[EntryLeg(pick_id=r.id) for r in rows])
+        s.add(entry)
+        s.flush()
+        return entry.id

@@ -18,7 +18,10 @@ from .providers.lines import BoardResult, filter_props, make_lines_provider
 from .settings import AppConfig, get_config, get_settings
 
 log = logging.getLogger("edgebot")
-ET = ZoneInfo("America/New_York")
+
+
+def _tz() -> ZoneInfo:
+    return ZoneInfo(get_config().display_timezone)
 
 
 def save_snapshot(board: BoardResult, props: list[Prop], source: str) -> None:
@@ -61,7 +64,7 @@ def print_board(board: BoardResult, shown: list[Prop], config: AppConfig, limit:
     for p in board.props:
         odds_by_league[p.league]["combo" if p.is_combo else p.odds_type] += 1
 
-    print(f"\nPrizePicks board fetched {board.fetched_at.astimezone(ET):%a %b %d %I:%M %p ET}")
+    print(f"\nPrizePicks board fetched {board.fetched_at.astimezone(_tz()):%a %b %d %I:%M %p %Z}")
     print(f"Total props: {len(board.props)}   after filters: {len(shown)}")
     filt = []
     if not config.lines.include_goblin_demon:
@@ -92,7 +95,7 @@ def print_board(board: BoardResult, shown: list[Prop], config: AppConfig, limit:
             matchup = f"{g.away_team} @ {g.home_team}" if g.home_team else (g.description or "?")
             if g.event_type == "matchup":
                 matchup = f"{g.player_name} vs {g.opponent}"
-            print(f"  {start.astimezone(ET):%a %I:%M %p}  {matchup}  ({len(gprops)} props)")
+            print(f"  {start.astimezone(_tz()):%a %I:%M %p}  {matchup}  ({len(gprops)} props)")
         stats = Counter(p.stat_type for p in props)
         print("  Top stats: " + ", ".join(f"{s} ({n})" for s, n in stats.most_common(8)))
         print(f"  {'Player':<26}{'Team':<12}{'Opp':<12}{'Stat':<24}{'Line':>6}")

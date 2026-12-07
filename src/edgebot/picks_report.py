@@ -20,7 +20,10 @@ from .providers.lines import make_lines_provider
 from .providers.odds.propline import PropLineOddsProvider
 from .settings import get_config, get_payouts, get_settings
 
-ET = ZoneInfo("America/New_York")
+
+
+def _tz() -> ZoneInfo:
+    return ZoneInfo(get_config().display_timezone)
 DISCLAIMER = "Odds-based estimates, not guarantees. For entertainment. Play responsibly."
 
 
@@ -36,7 +39,7 @@ def fmt_pick(p: PricedPick) -> str:
         books += f",+{len(p.books) - 6}"
     return (f"  {pr.league:<4} {pr.player_name[:22]:<23}{pr.stat_type[:18]:<19}{p.side[:1].upper()} {pr.effective_line:>6g}"
             f"  {p.fair_prob:>6.1%}  {p.edge:>+6.1%}  {len(p.books):>2}  {'P' if p.has_pinnacle else ' '}"
-            f"  {pr.start_time.astimezone(ET):%a %I:%M%p}  {'/'.join(tags):<11} {books}")
+            f"  {pr.start_time.astimezone(_tz()):%a %I:%M%p}  {'/'.join(tags):<11} {books}")
 
 
 async def run(leagues: list[str] | None, top: int, show_all: bool, use_db: bool) -> int:

@@ -5,7 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
 from .db import session_scope
@@ -74,6 +74,8 @@ class ResultsSummary:
     entries_staked: float = 0.0
     entries_returned: float = 0.0
     entries_by_key: dict[str, tuple[int, float]] = field(default_factory=dict)   # key -> (count, returned)
+    # /track entries (real money, real payouts)
+    mine: list["TrackedSummary"] = field(default_factory=list)
 
     @property
     def entries_roi(self) -> float | None:
@@ -87,7 +89,8 @@ def summarize(payouts: Payouts, days: int = 7, league: str | None = None,
     out = ResultsSummary(days=days, league=league)
     by_league: dict[str, Record] = defaultdict(Record)
     with session_scope() as s:
-        q = select(Pick, Grade).outerjoin(Grade).where(Pick.posted.is_(True), Pick.start_time >= since)
+        q = select(Pick, Grade).outerjoin(Grade).where(
+            Pick.posted.is_(True), or_(Pick.source.is_(None), Pick.source != "user"), Pick.start_time >= since)
         if league:
             q = q.where(Pick.league == league)
         for pick, grade in s.execute(q).all():
@@ -104,6 +107,9 @@ def summarize(payouts: Payouts, days: int = 7, league: str | None = None,
             if league and any(leg.pick.league != league for leg in e.legs):
                 continue
             results = [leg.pick.grade.result if leg.pick.grade else "pending" for leg in e.legs]
+            if e.source == "user":
+                out.mine.append(_tracked_summary(e, results, payouts))
+                continue
             ret = entry_return(e.entry_type, results, payouts)
             if ret is None:
                 out.entries_pending += 1
@@ -115,4 +121,42 @@ def summarize(payouts: Payouts, days: int = 7, league: str | None = None,
             c, r = out.entries_by_key.get(key, (0, 0.0))
             out.entries_by_key[key] = (c + 1, r + ret)
     out.by_league = dict(sorted(by_league.items()))
+    out.mine.sort(key=lambda t: t.created_at, reverse=True)
     return out
+
+
+@dataclass
+class TrackedSummary:
+    entry_id: int
+    created_at: datetime
+    label: str
+    stake: float
+    to_win: float
+    hits: int
+    decided: int
+    size: int
+    returned: float | None      # dollars back (stake included); None while pending
+    ev: float | None
+    legs: list[tuple[str, str]] = field(default_factory=list)   # (short leg, result)
+
+    @property
+    def profit(self) -> float | None:
+        return None if self.returned is None else self.returned - self.stake
+
+
+def _tracked_summary(e: Entry, results: list[str], payouts: Payouts) -> TrackedSummary:
+    from .tracking import scaled_payouts
+
+    stake, to_win = e.stake or 0.0, e.to_win or 0.0
+    mult = to_win / stake if stake else 0.0
+    ret = None
+    try:
+        r = entry_return(e.entry_type, results, scaled_payouts(payouts, e.entry_type, e.size, mult))
+        ret = None if r is None else r * stake
+    except ValueError:
+        pass
+    legs = [(f"{leg.pick.player_name} {'O' if leg.pick.side == 'over' else 'U'}{leg.pick.line:g} {leg.pick.stat_type}",
+             res) for leg, res in zip(e.legs, results)]
+    return TrackedSummary(e.id, e.created_at, f"{e.size}-pick {e.entry_type.capitalize()}", stake, to_win,
+                          results.count("won"), sum(r in DECIDED for r in results), e.size, ret,
+                          e.ev or None, legs)

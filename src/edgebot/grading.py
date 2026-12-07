@@ -1,4 +1,4 @@
-"""Grade posted picks against actual box-score stats (PropLine free-tier endpoints).
+"""Grade posted picks (and /track legs) against actual box-score stats (PropLine free-tier endpoints).
 
 Flow, per league with ungraded picks whose game should be over:
   1. GET /scores (1 request) -> game status per PropLine event id.
@@ -16,7 +16,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from .db import session_scope
 from .db.models import Grade, Pick
@@ -118,7 +118,8 @@ def _due_picks(now: datetime) -> list[Pick]:
     with session_scope() as s:
         return list(s.execute(
             select(Pick).outerjoin(Grade).where(
-                Pick.posted.is_(True), Grade.id.is_(None), Pick.start_time <= now - GRADE_AFTER)
+                or_(Pick.posted.is_(True), Pick.source == "user"), Grade.id.is_(None),
+                Pick.start_time <= now - GRADE_AFTER)
         ).scalars())
 
 

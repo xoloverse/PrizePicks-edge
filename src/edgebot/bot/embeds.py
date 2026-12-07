@@ -12,8 +12,23 @@ from ..matching.matcher import MatchedProp
 from ..entries import EntryCandidate
 from ..pricing.engine import PricedPick
 from ..results import Record, ResultsSummary
+from ..tracking import TrackedLeg
 
-ET = ZoneInfo("America/New_York")
+DISPLAY_TZ = ZoneInfo("America/Los_Angeles")
+
+
+def set_display_timezone(name: str) -> None:
+    global DISPLAY_TZ
+    DISPLAY_TZ = ZoneInfo(name)
+
+
+def _clock(dt: datetime, fmt: str) -> str:
+    local = dt.astimezone(DISPLAY_TZ)
+    zone = local.strftime("%Z")
+    # "PST"/"PDT" -> "PT", "EST"/"EDT" -> "ET"; keep other zone names as they are.
+    if len(zone) == 3 and zone[1] in "SD" and zone.endswith("T"):
+        zone = zone[0] + "T"
+    return f"{local.strftime(fmt)} {zone}"
 DISCLAIMER = "Odds-based estimates, not guarantees. For entertainment. Play responsibly."
 COLOR_OK = 0x2ECC71
 COLOR_INFO = 0x3498DB
@@ -38,7 +53,7 @@ def _ago(ts: datetime | None, now: datetime) -> str:
 
 
 def _game_time(dt: datetime) -> str:
-    return dt.astimezone(ET).strftime("%a %-I:%M %p ET")
+    return _clock(dt, "%a %-I:%M %p")
 
 
 def _books(p: PricedPick, limit: int = 5) -> str:
@@ -152,7 +167,7 @@ def results_embed(s: ResultsSummary, now: datetime | None = None) -> discord.Emb
     scope = f"last {s.days} day{'s' if s.days != 1 else ''}" + (f" · {s.league}" if s.league else "")
     e = discord.Embed(title=f"Results — {scope}", color=COLOR_INFO)
     if not (s.picks.decided or s.picks.push or s.picks.void or s.picks.ungraded or s.pending or s.entries_settled
-            or s.entries_pending):
+            or s.entries_pending or s.mine):
         e.description = "No posted picks in this window yet. Picks count once /picks, /best or an alert shows them."
         return _footer(e)
     e.description = ("Every pick the bot posted (/picks, /best, alerts), graded against box scores. "
@@ -173,7 +188,52 @@ def results_embed(s: ResultsSummary, now: datetime | None = None) -> discord.Emb
         if s.entries_pending:
             v += f"\n{s.entries_pending} pending"
         e.add_field(name="Entries from /best (1 unit each)", value=v[:1024], inline=False)
+    if s.mine:
+        settled = [t for t in s.mine if t.returned is not None]
+        lines = []
+        if settled:
+            staked = sum(t.stake for t in settled)
+            back = sum(t.returned for t in settled)
+            lines.append(f"**{len(settled)} settled** · staked ${staked:,.2f} · back ${back:,.2f} "
+                         f"(**{back - staked:+,.2f}**)")
+        for t in s.mine[:8]:
+            if t.returned is None:
+                status = f"pending · {t.hits}/{t.decided} hit so far" if t.decided else "pending"
+            else:
+                status = f"{t.hits}/{t.size} hit · {'+' if t.profit >= 0 else '-'}${abs(t.profit):,.2f}"
+            lines.append(f"#{t.entry_id} {t.label} ${t.stake:g}→${t.to_win:,.2f}: {status}")
+        e.add_field(name="Your entries (/track)", value="\n".join(lines)[:1024], inline=False)
     return _footer(e, "Payouts from payouts.yaml")
+
+
+def track_embed(entry_id: int | None, legs: list[TrackedLeg], *, entry_type: str, stake: float, to_win: float,
+                ev: float | None, errors: list[str] | None = None, now: datetime | None = None) -> discord.Embed:
+    mult = to_win / stake if stake else 0
+    ok = entry_id is not None
+    title = (f"Tracking entry #{entry_id}: " if ok else "Not tracked: ") + f"{len(legs)}-pick {entry_type.capitalize()}"
+    e = discord.Embed(title=title, color=COLOR_OK if ok else COLOR_WARN)
+    rows = []
+    for tl in legs:
+        pr, leg = tl.prop, tl.parsed
+        side = "Over" if leg.side == "over" else "Under"
+        moved = f" (board now {tl.board_line:g})" if tl.board_line != leg.line else ""
+        price = (f"fair **{tl.fair_prob:.1%}** ({len(tl.priced.books)} bk{' est' if tl.priced.estimated else ''})"
+                 if tl.fair_prob is not None else f"no fair price ({tl.no_price_reason})")
+        rows.append(f"**{pr.player_name}** {side} {leg.line:g} {pr.stat_type}{moved} · {price} · "
+                    f"{pr.league} {_game_time(pr.start_time)}")
+    desc = f"${stake:,.2f} to win ${to_win:,.2f} ({mult:.2f}×)"
+    probs = [tl.fair_prob for tl in legs]
+    if ev is not None and all(p is not None for p in probs):
+        p_all = 1.0
+        for p in probs:
+            p_all *= p
+        desc += f" · all hit {p_all:.1%} · EV **{ev - 1:+.1%}** at your payout"
+    e.description = desc + "\n\n" + "\n".join(rows)
+    if errors:
+        e.add_field(name="Fix these and try again" if not ok else "Notes", value="\n".join(errors)[:1024], inline=False)
+    if ok:
+        e.add_field(name="Next", value="Graded automatically after the games; see /results.", inline=False)
+    return _footer(e)
 
 
 @dataclass
@@ -261,7 +321,7 @@ def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
                 inline=False)
     e.add_field(name="Picks", value=f"{s.priced} priced · {s.passing} pass thresholds", inline=False)
     nxt = "refreshing now…" if s.refreshing else (
-        s.next_refresh.astimezone(ET).strftime("%-I:%M %p ET") if s.next_refresh else "not scheduled")
+        _clock(s.next_refresh, "%-I:%M %p") if s.next_refresh else "not scheduled")
     if s.cadence and not s.refreshing:
         nxt += f" · {s.cadence}"
     e.add_field(name="Next refresh", value=nxt, inline=False)
