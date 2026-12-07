@@ -1,0 +1,228 @@
+"""Discord bot: /picks, /player, /status (slash commands, one server only).
+
+    python -m edgebot.bot
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+import discord
+from discord import app_commands
+from discord.ext import commands, tasks
+
+from ..cli import save_snapshot
+from ..db import init_db
+from ..match_report import load_aliases, save_results
+from ..matching.stats import StatMap
+from ..pipeline import RefreshResult, refresh
+from ..providers.lines import LinesProvider, filter_props, make_lines_provider
+from ..providers.odds.propline import PropLineOddsProvider
+from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
+from ..storage import record_posted_picks
+from . import embeds
+
+log = logging.getLogger("edgebot.bot")
+
+
+@dataclass
+class BotState:
+    result: RefreshResult | None = None
+    refreshed_at: datetime | None = None
+    refreshing: bool = False
+    next_refresh: datetime | None = None
+    last_error: str | None = None
+    last_success: dict[str, datetime] = field(default_factory=dict)
+    last_attempt: dict[str, datetime] = field(default_factory=dict)
+    errors: dict[str, str | None] = field(default_factory=dict)
+
+
+class EdgeBot(commands.Bot):
+    def __init__(self, settings: Settings, config: AppConfig, payouts: Payouts):
+        super().__init__(command_prefix=commands.when_mentioned, intents=discord.Intents.default())
+        self.settings, self.config, self.payouts = settings, config, payouts
+        self.stat_map = StatMap.load(settings.stat_map_path)
+        self.state = BotState()
+        self.lines: LinesProvider = make_lines_provider(settings, config)
+        key = settings.propline_api_key.get_secret_value() if settings.propline_api_key else ""
+        self.odds = PropLineOddsProvider(config, key)
+        self._refresh_lock = asyncio.Lock()
+        self.guild_obj = discord.Object(id=settings.discord_guild_id) if settings.discord_guild_id else None
+
+    # ---------- lifecycle ----------
+    async def setup_hook(self) -> None:
+        await asyncio.to_thread(init_db, self.settings.database_url)
+        register_commands(self)
+        if self.guild_obj is None:
+            raise RuntimeError("DISCORD_GUILD_ID is not set; refusing to register global commands.")
+        self.tree.copy_global_to(guild=self.guild_obj)
+        synced = await self.tree.sync(guild=self.guild_obj)
+        log.info("Synced %d slash commands to guild %s", len(synced), self.guild_obj.id)
+        self.refresh_loop.change_interval(minutes=self.config.polling.active_minutes)
+        self.refresh_loop.start()
+
+    async def close(self) -> None:
+        self.refresh_loop.cancel()
+        await self.lines.aclose()
+        await self.odds.aclose()
+        await super().close()
+
+    async def on_ready(self) -> None:
+        log.info("Logged in as %s (guilds: %s)", self.user, [g.id for g in self.guilds])
+
+    # ---------- data refresh (Phase 6 replaces this with APScheduler + active/idle cadence) ----------
+    @tasks.loop(minutes=10)
+    async def refresh_loop(self) -> None:
+        await self.do_refresh()
+        self.state.next_refresh = datetime.now(timezone.utc) + timedelta(minutes=self.config.polling.active_minutes)
+
+    async def do_refresh(self) -> None:
+        if self._refresh_lock.locked():
+            return
+        async with self._refresh_lock:
+            self.state.refreshing = True
+            now = datetime.now(timezone.utc)
+            for src in ("PrizePicks", "PropLine"):
+                self.state.last_attempt[src] = now
+            try:
+                aliases = await asyncio.to_thread(load_aliases, True)
+                res = await refresh(self.config, self.payouts, self.stat_map, self.lines, self.odds,
+                                    aliases=aliases)
+            except Exception as e:  # never let a refresh crash the bot
+                log.exception("Refresh failed")
+                self.state.last_error = f"{type(e).__name__}: {e}"
+                self.state.errors["PrizePicks"] = self.state.errors.get("PrizePicks") or self.state.last_error
+                return
+            finally:
+                self.state.refreshing = False
+            self.state.result = res
+            self.state.refreshed_at = now
+            self.state.last_error = None
+            self.state.errors["PrizePicks"] = "; ".join(f"{k}: {v}" for k, v in res.board.errors.items()) or None
+            if res.board.props:
+                self.state.last_success["PrizePicks"] = now
+            odds_errors = {k: v for o in res.odds.values() for k, v in o.errors.items()}
+            self.state.errors["PropLine"] = "; ".join(f"{k}: {v}" for k, v in odds_errors.items()) or None
+            if any(o.quotes for o in res.odds.values()):
+                self.state.last_success["PropLine"] = now
+            try:
+                props = filter_props(res.board.props, self.config)
+                await asyncio.to_thread(save_snapshot, res.board, props, self.lines.name)
+                await asyncio.to_thread(save_results, res.matched, res.odds, self.odds,
+                                        self.config.thresholds.max_line_diff)
+            except Exception:
+                log.exception("Saving refresh to DB failed")
+            log.info("Refresh done: %d matched, %d priced, %d passing", len(res.matched), len(res.picks),
+                     len(res.passing))
+
+    @refresh_loop.before_loop
+    async def _before(self) -> None:
+        await self.wait_until_ready()
+
+
+def _guard(bot: EdgeBot, interaction: discord.Interaction) -> bool:
+    return bot.guild_obj is not None and interaction.guild_id == bot.guild_obj.id
+
+
+async def _not_ready(interaction: discord.Interaction, bot: EdgeBot) -> bool:
+    if bot.state.result is None:
+        msg = ("Still loading the first data refresh, try again in a minute."
+               if bot.state.refreshing or bot.state.last_error is None
+               else f"No data yet: the last refresh failed ({bot.state.last_error}). See /status.")
+        await interaction.followup.send(msg, ephemeral=True)
+        return True
+    return False
+
+
+def register_commands(bot: EdgeBot) -> None:
+    tree = bot.tree
+    leagues = bot.config.enabled_leagues
+
+    async def league_autocomplete(_: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+        return [app_commands.Choice(name=lg, value=lg) for lg in leagues if current.upper() in lg][:25]
+
+    @tree.command(name="picks", description="Top PrizePicks picks by edge vs de-vigged sportsbook odds")
+    @app_commands.describe(league="Filter to one league", min_edge="Minimum edge in percentage points, e.g. 2 = +2%")
+    @app_commands.autocomplete(league=league_autocomplete)
+    async def picks_cmd(interaction: discord.Interaction, league: str | None = None,
+                        min_edge: app_commands.Range[float, -20.0, 50.0] | None = None) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        if await _not_ready(interaction, bot):
+            return
+        res = bot.state.result
+        league = league.upper() if league else None
+        if league and league not in leagues:
+            await interaction.followup.send(f"Unknown league `{league}`. Options: {', '.join(leagues)}", ephemeral=True)
+            return
+        threshold = min_edge / 100 if min_edge is not None else None
+        rows = [p for p in res.passing
+                if (league is None or p.prop.league == league) and (threshold is None or p.edge >= threshold)]
+        near = sum(1 for p in res.picks if not p.passes and (league is None or p.prop.league == league))
+        shown = rows[:embeds.MAX_FIELDS]
+        try:
+            await asyncio.to_thread(record_posted_picks, shown)
+        except Exception:
+            log.exception("Could not record posted picks")
+        await interaction.followup.send(embed=embeds.picks_embed(
+            rows, league=league, min_edge=threshold, refreshed_at=bot.state.refreshed_at, near_misses=near))
+
+    @tree.command(name="player", description="All current props and fair % for one player")
+    @app_commands.describe(name="Player name (partial is fine)")
+    async def player_cmd(interaction: discord.Interaction, name: app_commands.Range[str, 2, 64]) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        if await _not_ready(interaction, bot):
+            return
+        res = bot.state.result
+        fails = {f.matched.prop.projection_id: f.reason.replace("_", " ") for f in res.failures}
+        display, rows = embeds.find_player_rows(name, res.matched, res.picks, fails)
+        if not rows:
+            await interaction.followup.send(f"No current standard props found for **{name}**.", ephemeral=True)
+            return
+        await interaction.followup.send(embed=embeds.player_embed(display, rows, bot.state.refreshed_at))
+
+    @tree.command(name="status", description="Data freshness, API usage and match stats")
+    async def status_cmd(interaction: discord.Interaction) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        st, res, q = bot.state, bot.state.result, bot.odds.quota.info
+        unmatched = Counter(m.status.value for m in res.matched if not m.status.is_match) if res else Counter()
+        pp_detail = pl_detail = None
+        if res:
+            pp_detail = f"{len(filter_props(res.board.props, bot.config))} standard props on the board"
+            n_q = sum(len(o.quotes) for o in res.odds.values())
+            pl_detail = f"{n_q} quotes across {len(res.odds)} leagues"
+        info = embeds.StatusInfo(
+            sources=[
+                embeds.SourceHealth("PrizePicks", st.last_success.get("PrizePicks"), st.last_attempt.get("PrizePicks"),
+                                    st.errors.get("PrizePicks") or st.last_error, pp_detail),
+                embeds.SourceHealth("PropLine", st.last_success.get("PropLine"), st.last_attempt.get("PropLine"),
+                                    st.errors.get("PropLine"), pl_detail),
+            ],
+            quota_used=q.used, quota_limit=q.limit, quota_remaining=q.remaining, plan=bot.config.propline.plan,
+            unmatched=sum(unmatched.values()), unmatched_by_reason=unmatched,
+            priced=len(res.picks) if res else 0, passing=len(res.passing) if res else 0,
+            next_refresh=st.next_refresh, refreshing=st.refreshing,
+        )
+        await interaction.response.send_message(embed=embeds.status_embed(info))
+
+
+def main() -> None:
+    settings = get_settings()
+    logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    missing = [n for n, v in (("DISCORD_TOKEN", settings.discord_token), ("DISCORD_GUILD_ID", settings.discord_guild_id),
+                               ("PROPLINE_API_KEY", settings.propline_api_key)) if not v]
+    if missing:
+        raise SystemExit(f"Missing required environment variables: {', '.join(missing)} (see .env.example)")
+    bot = EdgeBot(settings, get_config(), get_payouts())
+    bot.run(settings.discord_token.get_secret_value(), log_handler=None)

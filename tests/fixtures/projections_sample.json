@@ -1,0 +1,1124 @@
+{
+ "data": [
+  {
+   "type": "projection",
+   "id": "17861751",
+   "attributes": {
+    "adjusted_odds": false,
+    "allowed_wager_types": "over",
+    "board_time": "2026-12-06T17:00:00.000-05:00",
+    "custom_image": null,
+    "description": "VAN MAP 5",
+    "end_time": null,
+    "event_type": "team",
+    "flash_sale_line_score": null,
+    "game_id": "VANRYD46362.7083333333",
+    "group_key": "281669-336-VANRYD46362.7083333333-722-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": false,
+    "is_promo": false,
+    "league_ppid": "COD",
+    "line_score": 7.5,
+    "odds_type": "standard",
+    "projection_type": "Single Stat",
+    "rank": 1,
+    "refundable": true,
+    "start_time": "2026-12-06T17:51:00.000-05:00",
+    "stat_display_name": "MAP 5 Kills",
+    "stat_type": "MAP 5 Kills",
+    "status": "pre_game",
+    "today": true,
+    "tv_channel": null,
+    "updated_at": "2026-12-06T17:44:50.708-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "722"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "209269"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "145"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "281669"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "336"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17873557",
+   "attributes": {
+    "adjusted_odds": false,
+    "allowed_wager_types": "over",
+    "board_time": "2026-12-01T11:56:00.000-05:00",
+    "custom_image": null,
+    "description": "NYK",
+    "end_time": null,
+    "event_type": "team",
+    "flash_sale_line_score": null,
+    "game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+    "group_key": "306257-386-NBA_game_SRwKURGvyhB08NmLc1I0oTYc-11-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": true,
+    "is_promo": false,
+    "league_ppid": "NBA",
+    "line_score": 16,
+    "odds_type": "standard",
+    "projection_type": "Single Stat",
+    "rank": 38,
+    "refundable": true,
+    "start_time": "2026-12-06T18:00:00.000-05:00",
+    "stat_display_name": "FG Attempted",
+    "stat_type": "FG Attempted",
+    "status": "pre_game",
+    "today": true,
+    "trending_count": 2470,
+    "tv_channel": null,
+    "updated_at": "2026-12-06T11:18:11.697-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "207296"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "306257"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "386"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17873549",
+   "attributes": {
+    "adjusted_odds": false,
+    "allowed_wager_types": "over",
+    "board_time": "2026-12-01T11:56:00.000-05:00",
+    "custom_image": null,
+    "description": "WAS",
+    "end_time": null,
+    "event_type": "team",
+    "flash_sale_line_score": null,
+    "game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+    "group_key": "216220-386-NBA_game_SRwKURGvyhB08NmLc1I0oTYc-11-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": true,
+    "is_promo": false,
+    "league_ppid": "NBA",
+    "line_score": 15,
+    "odds_type": "standard",
+    "projection_type": "Single Stat",
+    "rank": 39,
+    "refundable": true,
+    "start_time": "2026-12-06T18:00:00.000-05:00",
+    "stat_display_name": "FG Attempted",
+    "stat_type": "FG Attempted",
+    "status": "pre_game",
+    "today": true,
+    "trending_count": 194,
+    "tv_channel": null,
+    "updated_at": "2026-12-06T16:32:58.573-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "207296"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "216220"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "386"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17850029",
+   "attributes": {
+    "adjusted_odds": true,
+    "allowed_wager_types": "over",
+    "board_time": "2026-12-04T23:11:00.000-05:00",
+    "custom_image": null,
+    "description": "WAS",
+    "end_time": null,
+    "event_type": "team",
+    "flash_sale_line_score": null,
+    "game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+    "group_key": "216220-106-NBA_game_SRwKURGvyhB08NmLc1I0oTYc-11-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": true,
+    "is_promo": false,
+    "league_ppid": "NBA",
+    "line_score": 55.5,
+    "odds_type": "demon",
+    "projection_type": "Single Stat",
+    "rank": 50,
+    "refundable": true,
+    "start_time": "2026-12-06T18:00:00.000-05:00",
+    "stat_display_name": "PRA",
+    "stat_type": "Pts+Rebs+Asts",
+    "status": "pre_game",
+    "today": true,
+    "tv_channel": null,
+    "updated_at": "2026-12-06T17:39:44.431-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "207296"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "216220"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "106"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17855910",
+   "attributes": {
+    "adjusted_odds": true,
+    "allowed_wager_types": "under_or_over",
+    "board_time": "2026-12-04T23:11:00.000-05:00",
+    "custom_image": null,
+    "description": "WAS",
+    "end_time": null,
+    "event_type": "team",
+    "flash_sale_line_score": null,
+    "game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+    "group_key": "216220-106-NBA_game_SRwKURGvyhB08NmLc1I0oTYc-11-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": true,
+    "is_promo": false,
+    "league_ppid": "NBA",
+    "line_score": 38.5,
+    "odds_type": "goblin",
+    "projection_type": "Single Stat",
+    "rank": 72,
+    "refundable": true,
+    "start_time": "2026-12-06T18:00:00.000-05:00",
+    "stat_display_name": "PRA",
+    "stat_type": "Pts+Rebs+Asts",
+    "status": "pre_game",
+    "today": true,
+    "trending_count": 234,
+    "tv_channel": null,
+    "updated_at": "2026-12-06T17:41:09.402-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "207296"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "216220"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "106"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17872087",
+   "attributes": {
+    "adjusted_odds": false,
+    "allowed_wager_types": "over",
+    "board_time": "2026-06-02T18:10:00.000-04:00",
+    "custom_image": null,
+    "description": "WAS/NYK",
+    "end_time": null,
+    "event_type": "combo",
+    "flash_sale_line_score": null,
+    "game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+    "group_key": "371972-425-NBA_game_SRwKURGvyhB08NmLc1I0oTYc-11-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": true,
+    "is_promo": false,
+    "league_ppid": "NBA",
+    "line_score": 49,
+    "odds_type": "standard",
+    "projection_type": "Single Stat",
+    "rank": 1909,
+    "refundable": true,
+    "start_time": "2026-12-06T18:10:00.000-05:00",
+    "stat_display_name": "Points",
+    "stat_type": "Points (Combo)",
+    "status": "pre_game",
+    "today": true,
+    "tv_channel": null,
+    "updated_at": "2026-12-06T16:34:05.059-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "207296"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "371972"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "425"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17861235",
+   "attributes": {
+    "adjusted_odds": false,
+    "board_time": "2026-11-30T21:57:00.000-05:00",
+    "custom_image": null,
+    "description": "OTT",
+    "end_time": null,
+    "event_type": "team",
+    "flash_sale_line_score": null,
+    "game_id": "NHL_game_AgFyrdnu4juU21KHdz9dLcQn",
+    "group_key": "218267-398-NHL_game_AgFyrdnu4juU21KHdz9dLcQn-11-false",
+    "hr_20": true,
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": true,
+    "is_promo": false,
+    "league_ppid": "NHL",
+    "line_score": 26.25,
+    "odds_type": "standard",
+    "projection_type": "Single Stat",
+    "rank": 4599,
+    "refundable": true,
+    "start_time": "2026-12-06T19:00:00.000-05:00",
+    "stat_display_name": "Minutes",
+    "stat_type": "Time On Ice",
+    "status": "pre_game",
+    "today": true,
+    "trending_count": 400,
+    "tv_channel": null,
+    "updated_at": "2026-12-05T21:58:14.498-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "202257"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "8"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "218267"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "2"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "398"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection",
+   "id": "17812900",
+   "attributes": {
+    "adjusted_odds": false,
+    "allowed_wager_types": "over",
+    "board_time": "2026-10-05T20:00:00.000-04:00",
+    "custom_image": null,
+    "description": "Anthony Joshua",
+    "end_time": null,
+    "event_type": "matchup",
+    "flash_sale_line_score": null,
+    "game_id": "FuryJoshua121126",
+    "group_key": "53929-14-FuryJoshua121126-11-false",
+    "in_game": false,
+    "is_live": false,
+    "is_live_scored": false,
+    "is_promo": false,
+    "line_score": 105.55,
+    "odds_type": "standard",
+    "projection_type": "Fantasy Score",
+    "rank": 11940,
+    "refundable": true,
+    "start_time": "2026-12-11T20:00:00.000-05:00",
+    "stat_display_name": "Fantasy Score",
+    "stat_type": "Fantasy Score",
+    "status": "pre_game",
+    "tv_channel": null,
+    "updated_at": "2026-12-06T13:56:18.526-05:00"
+   },
+   "relationships": {
+    "duration": {
+     "data": {
+      "type": "duration",
+      "id": "11"
+     }
+    },
+    "game": {
+     "data": {
+      "type": "game",
+      "id": "204363"
+     }
+    },
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "42"
+     }
+    },
+    "new_player": {
+     "data": {
+      "type": "new_player",
+      "id": "53929"
+     }
+    },
+    "projection_type": {
+     "data": {
+      "type": "projection_type",
+      "id": "1"
+     }
+    },
+    "score": {
+     "data": null
+    },
+    "stat_type": {
+     "data": {
+      "type": "stat_type",
+      "id": "14"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "duration",
+   "id": "11",
+   "attributes": {
+    "name": "Full"
+   }
+  },
+  {
+   "type": "duration",
+   "id": "722",
+   "attributes": {
+    "name": "MAP 5"
+   }
+  },
+  {
+   "type": "game",
+   "id": "202257",
+   "attributes": {
+    "created_at": "2026-11-06T00:11:01.884-05:00",
+    "end_time": null,
+    "external_game_id": "NHL_game_AgFyrdnu4juU21KHdz9dLcQn",
+    "is_live": false,
+    "metadata": {
+     "game_id": "NHL_game_AgFyrdnu4juU21KHdz9dLcQn",
+     "game_info": {
+      "teams": {
+       "away": {
+        "abbreviation": "OTT"
+       },
+       "home": {
+        "abbreviation": "MTL"
+       }
+      }
+     },
+     "league_name": "NHL",
+     "status": "created"
+    },
+    "start_time": "2026-12-06T19:00:00.000-05:00",
+    "status": "created",
+    "updated_at": "2026-12-06T17:11:01.292-05:00"
+   },
+   "relationships": {
+    "away_team_data": {
+     "data": {
+      "type": "team",
+      "id": "1730"
+     }
+    },
+    "home_team_data": {
+     "data": {
+      "type": "team",
+      "id": "1632"
+     }
+    }
+   }
+  },
+  {
+   "type": "game",
+   "id": "204363",
+   "attributes": {
+    "created_at": "2026-11-14T00:34:23.381-05:00",
+    "end_time": null,
+    "external_game_id": "FuryJoshua121126",
+    "is_live": false,
+    "metadata": {
+     "game_id": "FuryJoshua121126",
+     "game_info": {
+      "status": "pre-game"
+     },
+     "league_name": "BOXING"
+    },
+    "start_time": "2026-12-11T20:00:00.000-05:00",
+    "status": "pre-game",
+    "updated_at": "2026-11-14T00:34:23.381-05:00"
+   }
+  },
+  {
+   "type": "game",
+   "id": "207296",
+   "attributes": {
+    "created_at": "2026-11-28T02:11:02.293-05:00",
+    "end_time": null,
+    "external_game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+    "is_live": false,
+    "metadata": {
+     "game_id": "NBA_game_SRwKURGvyhB08NmLc1I0oTYc",
+     "game_info": {
+      "teams": {
+       "away": {
+        "abbreviation": "WAS"
+       },
+       "home": {
+        "abbreviation": "NYK"
+       }
+      }
+     },
+     "league_name": "NBA",
+     "status": "created"
+    },
+    "start_time": "2026-12-06T18:00:00.000-05:00",
+    "status": "created",
+    "updated_at": "2026-12-06T11:11:02.781-05:00"
+   },
+   "relationships": {
+    "away_team_data": {
+     "data": {
+      "type": "team",
+      "id": "198"
+     }
+    },
+    "home_team_data": {
+     "data": {
+      "type": "team",
+      "id": "1367"
+     }
+    }
+   }
+  },
+  {
+   "type": "game",
+   "id": "209269",
+   "attributes": {
+    "created_at": "2026-12-05T22:16:45.552-05:00",
+    "end_time": null,
+    "external_game_id": "VANRYD46362.7083333333",
+    "is_live": false,
+    "metadata": {
+     "game_id": "VANRYD46362.7083333333",
+     "game_info": {
+      "status": "pre-game"
+     },
+     "league_name": "COD"
+    },
+    "start_time": "2026-12-06T16:43:00.000-05:00",
+    "status": "pre-game",
+    "updated_at": "2026-12-06T16:41:55.994-05:00"
+   }
+  },
+  {
+   "type": "league",
+   "id": "145",
+   "attributes": {
+    "active": true,
+    "f2p_enabled": false,
+    "full_logo": null,
+    "has_live_projections": false,
+    "icon": "cod",
+    "image_url": "https://static.prizepicks.com/images/leagues/production/36.svg",
+    "last_five_games_enabled": false,
+    "league_icon_id": 36,
+    "logo": null,
+    "name": "COD",
+    "parent_id": null,
+    "parent_name": null,
+    "player_headshot_fallback": null,
+    "projections_count": 0,
+    "rank": 252,
+    "show_trending": true
+   },
+   "relationships": {
+    "projection_filters": {
+     "data": []
+    }
+   }
+  },
+  {
+   "type": "league",
+   "id": "42",
+   "attributes": {
+    "active": true,
+    "f2p_enabled": false,
+    "full_logo": null,
+    "has_live_projections": false,
+    "icon": "boxing",
+    "image_url": "https://static.prizepicks.com/images/leagues/production/35.svg",
+    "last_five_games_enabled": false,
+    "league_icon_id": 35,
+    "logo": null,
+    "name": "BOXING",
+    "parent_id": null,
+    "parent_name": null,
+    "player_headshot_fallback": null,
+    "projections_count": 0,
+    "rank": 91,
+    "show_trending": true
+   },
+   "relationships": {
+    "projection_filters": {
+     "data": []
+    }
+   }
+  },
+  {
+   "type": "league",
+   "id": "7",
+   "attributes": {
+    "active": true,
+    "f2p_enabled": true,
+    "full_logo": "https://static.prizepicks.com/production/3peehp8jkljh288s795sbelw2aje-NBA_Logoman_word_onDkBkgd.png",
+    "has_live_projections": false,
+    "icon": "basketball",
+    "image_url": "https://static.prizepicks.com/images/leagues/production/128.svg",
+    "last_five_games_enabled": true,
+    "league_icon_id": 128,
+    "logo": "https://static.prizepicks.com/production/2ws9gunjf9w20587f3a68wwben7x-NBA%20%281%29.png",
+    "name": "NBA",
+    "parent_id": null,
+    "parent_name": null,
+    "player_headshot_fallback": null,
+    "projections_count": 0,
+    "rank": 3,
+    "show_trending": true
+   },
+   "relationships": {
+    "projection_filters": {
+     "data": []
+    }
+   }
+  },
+  {
+   "type": "league",
+   "id": "8",
+   "attributes": {
+    "active": true,
+    "f2p_enabled": true,
+    "full_logo": null,
+    "has_live_projections": false,
+    "icon": "hockey",
+    "image_url": "https://static.prizepicks.com/images/leagues/production/45.svg",
+    "last_five_games_enabled": true,
+    "league_icon_id": 45,
+    "logo": null,
+    "name": "NHL",
+    "parent_id": null,
+    "parent_name": null,
+    "player_headshot_fallback": null,
+    "projections_count": 0,
+    "rank": 25,
+    "show_trending": true
+   },
+   "relationships": {
+    "projection_filters": {
+     "data": []
+    }
+   }
+  },
+  {
+   "type": "new_player",
+   "id": "216220",
+   "attributes": {
+    "combo": false,
+    "display_name": "Karl-Anthony Towns",
+    "image_url": "https://static.prizepicks.com/images/manual/Karl-Anthony_Townss.png",
+    "jersey_number": "32",
+    "league": "NBA",
+    "league_id": 7,
+    "market": "New York",
+    "name": "Karl-Anthony Towns",
+    "position": "C-F",
+    "ppid": "NBA_player_qsD13lWREH4SgwkL0ZD1D8gt",
+    "team": "NYK",
+    "team_name": "Knicks"
+   },
+   "relationships": {
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "team_data": {
+     "data": {
+      "type": "team",
+      "id": "1367"
+     }
+    }
+   }
+  },
+  {
+   "type": "new_player",
+   "id": "218267",
+   "attributes": {
+    "combo": false,
+    "display_name": "Lane Hutson",
+    "image_url": "https://static.prizepicks.com/images/players/NHL/Lane_Hutson_NHL_player_OZbHiofXwODc4N1gsoMOhZh0.webp",
+    "jersey_number": "48",
+    "league": "NHL",
+    "league_id": 8,
+    "market": "Montreal",
+    "name": "Lane Hutson",
+    "position": "D",
+    "ppid": "NHL_player_OZbHiofXwODc4N1gsoMOhZh0",
+    "team": "MTL",
+    "team_name": "Canadiens"
+   },
+   "relationships": {
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "8"
+     }
+    },
+    "team_data": {
+     "data": {
+      "type": "team",
+      "id": "1632"
+     }
+    }
+   }
+  },
+  {
+   "type": "new_player",
+   "id": "281669",
+   "attributes": {
+    "combo": false,
+    "display_name": "",
+    "image_url": "https://static.prizepicks.com/images/manual/FalconsWhite.png",
+    "jersey_number": "",
+    "league": "COD",
+    "league_id": 145,
+    "market": "",
+    "name": "Cellium",
+    "position": "G",
+    "ppid": "",
+    "team": "RYD",
+    "team_name": "RYD"
+   },
+   "relationships": {
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "145"
+     }
+    },
+    "team_data": {
+     "data": {
+      "type": "team",
+      "id": "32291"
+     }
+    }
+   }
+  },
+  {
+   "type": "new_player",
+   "id": "306257",
+   "attributes": {
+    "combo": false,
+    "display_name": "Anthony Davis",
+    "image_url": "https://static.prizepicks.com/images/players/NBA/Anthony_Davis_NBA_player_UYeOCjiSQV74bpFIHLYIp0Zl-450.webp",
+    "jersey_number": "23",
+    "league": "NBA",
+    "league_id": 7,
+    "market": "Washington",
+    "name": "Anthony Davis",
+    "position": "F-C",
+    "ppid": "NBA_player_UYeOCjiSQV74bpFIHLYIp0Zl",
+    "team": "WAS",
+    "team_name": "Wizards"
+   },
+   "relationships": {
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "team_data": {
+     "data": {
+      "type": "team",
+      "id": "198"
+     }
+    }
+   }
+  },
+  {
+   "type": "new_player",
+   "id": "371972",
+   "attributes": {
+    "combo": true,
+    "display_name": "Jalen Brunson + Anthony Davis",
+    "image_url": "https://static.prizepicks.com/images/players/CMBO_group_hy6Rnwq5zHgfeCauZHWoJ7ok.webp",
+    "jersey_number": "11 + 23",
+    "league": "NBA",
+    "league_id": 7,
+    "market": null,
+    "name": "Jalen Brunson + Anthony Davis",
+    "position": "G",
+    "ppid": "CMBO_group_hy6Rnwq5zHgfeCauZHWoJ7ok",
+    "team": "NYK/WAS",
+    "team_name": "Knicks/Wizards"
+   },
+   "relationships": {
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "7"
+     }
+    },
+    "team_data": {
+     "data": {
+      "type": "team",
+      "id": "26011"
+     }
+    }
+   }
+  },
+  {
+   "type": "new_player",
+   "id": "53929",
+   "attributes": {
+    "combo": false,
+    "display_name": "Tyson Fury",
+    "image_url": "https://static.prizepicks.com/images/manual/Tyson Fury - Headshot.png",
+    "jersey_number": null,
+    "league": "BOXING",
+    "league_id": 42,
+    "market": null,
+    "name": "Tyson Fury",
+    "position": "F",
+    "ppid": "",
+    "team": "\"The Gypsy King\"",
+    "team_name": "\"The Gypsy King\""
+   },
+   "relationships": {
+    "league": {
+     "data": {
+      "type": "league",
+      "id": "42"
+     }
+    },
+    "team_data": {
+     "data": {
+      "type": "team",
+      "id": "10339"
+     }
+    }
+   }
+  },
+  {
+   "type": "projection_type",
+   "id": "1",
+   "attributes": {
+    "name": "Fantasy Score"
+   }
+  },
+  {
+   "type": "projection_type",
+   "id": "2",
+   "attributes": {
+    "name": "Single Stat"
+   }
+  },
+  {
+   "type": "stat_type",
+   "id": "106",
+   "attributes": {
+    "lfg_ignored_leagues": [],
+    "name": "Pts+Rebs+Asts",
+    "rank": 2
+   }
+  },
+  {
+   "type": "stat_type",
+   "id": "14",
+   "attributes": {
+    "lfg_ignored_leagues": [],
+    "name": "Fantasy Score",
+    "rank": 4
+   }
+  },
+  {
+   "type": "stat_type",
+   "id": "336",
+   "attributes": {
+    "lfg_ignored_leagues": [],
+    "name": "MAP 5 Kills",
+    "rank": 60
+   }
+  },
+  {
+   "type": "stat_type",
+   "id": "386",
+   "attributes": {
+    "lfg_ignored_leagues": [],
+    "name": "FG Attempted",
+    "rank": 16
+   }
+  },
+  {
+   "type": "stat_type",
+   "id": "398",
+   "attributes": {
+    "lfg_ignored_leagues": [
+     227
+    ],
+    "name": "Time On Ice",
+    "rank": 12
+   }
+  },
+  {
+   "type": "stat_type",
+   "id": "425",
+   "attributes": {
+    "lfg_ignored_leagues": [
+     7,
+     8
+    ],
+    "name": "Points (Combo)",
+    "rank": 34
+   }
+  }
+ ],
+ "links": {
+  "self": "partner-api.prod01.universe.prizepicks.com/projections?per_page=1000&single_stat=true"
+ },
+ "meta": {
+  "current_page": 1,
+  "total_pages": 1
+ }
+}

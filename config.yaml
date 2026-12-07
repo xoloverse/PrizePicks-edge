@@ -1,0 +1,128 @@
+# Edge bot configuration. Secrets live in env vars, never here.
+
+# Each league we care about. `prizepicks_league_ids` were verified against
+# https://partner-api.prizepicks.com/leagues on 2026-12-06.
+# `odds_sport_key` values verified against PropLine GET /v1/sports on 2026-12-06.
+leagues:
+  NBA:        {prizepicks_league_ids: [7],   odds_sport_key: basketball_nba, sport: basketball}
+  NFL:        {prizepicks_league_ids: [9],   odds_sport_key: football_nfl, sport: football}
+  NHL:        {prizepicks_league_ids: [8],   odds_sport_key: hockey_nhl, sport: hockey}
+  # EPL player props on PropLine are one-sided only (Yes/Over/"N+"), so EPL is
+  # priced with the one-sided margin estimate (see `one_sided` below) and every
+  # EPL pick is tagged "estimated".
+  EPL:        {prizepicks_league_ids: [14],  odds_sport_key: soccer_epl, sport: soccer, allow_one_sided: true}
+  # Off for now (same one-sided situation). Set enabled: true to turn on.
+  UCL:        {prizepicks_league_ids: [79],  odds_sport_key: soccer_uefa_champions_league, sport: soccer, enabled: false, allow_one_sided: true}
+  LALIGA:     {prizepicks_league_ids: [531], odds_sport_key: soccer_la_liga, sport: soccer, enabled: false, allow_one_sided: true}
+  BUNDESLIGA: {prizepicks_league_ids: [533], odds_sport_key: soccer_bundesliga, sport: soccer, enabled: false, allow_one_sided: true}
+  UFC:        {prizepicks_league_ids: [12],  odds_sport_key: mma_ufc, sport: mma}
+  BOXING:     {prizepicks_league_ids: [42],  odds_sport_key: boxing, sport: boxing}
+  # Period leagues (NBA1H=84, NBA1Q=192, NFL1H=35, NHL1P=227, ...) exist on
+  # PrizePicks but books rarely post matching period player props. Add them
+  # here later if the odds source covers them.
+
+prizepicks:
+  base_url: https://partner-api.prizepicks.com
+  # api.prizepicks.com is behind a DataDome captcha (verified 2026-12-06);
+  # kept as a last-resort fallback only.
+  fallback_base_url: https://api.prizepicks.com
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+  min_poll_seconds: 600        # never hit PrizePicks more than once per 10 min per league
+  request_timeout_seconds: 45
+  delay_between_leagues_seconds: 6   # 2s triggered HTTP 429 on every other request
+  per_page: 1000
+
+lines:
+  # goblin/demon lines pay differently, so they are excluded by default.
+  include_goblin_demon: false
+  # "combo" = two players summed into one line; can't be matched to one book market.
+  include_combo: false
+
+# Book weights for combining de-vigged probabilities (book keys as PropLine names them).
+book_weights:
+  pinnacle: 3
+  sharp_default: 2
+  default: 1
+# Weight-2 books. These are classic low-vig/sharp books, but on 2026-12-06 none
+# of them posted player props on PropLine, so in practice it's Pinnacle (3)
+# vs. everyone else (1). Edit freely.
+sharp_books: [circa, bookmaker_eu, betonlineag, lowvig]
+# Never used as a price source: DFS apps post synthetic/even-money or
+# payout-scaled lines, and PrizePicks would just be agreeing with itself.
+excluded_books: [prizepicks, underdog, sleeper, dabble, parlayplay, pick6, betr, chalkboard]
+min_books: 2                   # or Pinnacle alone
+
+thresholds:
+  min_fair_prob: 0.55
+  min_edge: 0.0
+  # Skip a book's line if it differs from the PP line by more than
+  # max(max_line_diff, max_line_diff_pct * PP line). E.g. 1.0 for shots, ~4.5 yds at 75.5.
+  max_line_diff: 1.0
+  max_line_diff_pct: 0.06
+  odds_max_age_minutes: 15
+  max_legs_per_game: 2
+
+# Which side of a pick we compare against. "best" = the lowest per-leg
+# break-even among all entry types in payouts.yaml (what the entry builder can
+# reach); or name one, e.g. "power_2", "flex_5".
+edge_reference: best
+
+# Option A for one-sided markets (EPL): a book's one-sided price is divided by
+# that book's measured one-sided margin. The margin is measured each refresh
+# from NBA/NHL/NFL players where the same book posts BOTH a one-sided price
+# ("3+ Shots") and a two-way O/U at the same line.
+one_sided:
+  default_margin: 1.08         # used when a book has too few calibration pairs
+  min_calibration_pairs: 5
+  extra_min_edge: 0.03         # one-sided picks must clear min_edge + this
+
+# Line-mismatch models (only used when a book's line != the PP line; such picks
+# are tagged "estimated"). Poisson is the default (low-count stats). Markets
+# listed here use a normal model with sd = k*sqrt(mean) ("sqrt") or cv*mean ("cv").
+# These dispersions are rough, tunable assumptions.
+distributions:
+  normal:
+    NBA:
+      player_points: {sqrt: 1.6}
+      player_rebounds: {sqrt: 1.3}
+      player_assists: {sqrt: 1.3}
+      player_points_rebounds: {sqrt: 1.6}
+      player_points_assists: {sqrt: 1.6}
+      player_rebounds_assists: {sqrt: 1.4}
+      player_points_rebounds_assists: {sqrt: 1.7}
+      player_field_goals_attempted: {sqrt: 1.2}
+      player_twos_attempted: {sqrt: 1.2}
+    NFL:
+      player_pass_yds: {cv: 0.30}
+      player_pass_rush_yds: {cv: 0.30}
+      player_rush_yds: {cv: 0.55}
+      player_reception_yds: {cv: 0.65}
+      player_rush_reception_yds: {cv: 0.50}
+      player_pass_attempts: {cv: 0.20}
+      player_pass_completions: {cv: 0.25}
+      player_longest_completion: {cv: 0.45}
+      player_reception_longest: {cv: 0.55}
+      player_rush_longest: {cv: 0.60}
+      player_rush_attempts: {cv: 0.35}
+    NHL:
+      goalie_saves: {sqrt: 1.1}
+
+propline:
+  base_url: https://api.prop-line.com/v1
+  # free  = odds only, 1,000 req/day; picks are recorded as "ungraded".
+  # hobby = $9/mo, 5,000 req/day, enables grading via the results endpoint.
+  plan: free
+  # Fallback daily limits if the X-Daily-* headers are missing.
+  daily_limits: {free: 1000, hobby: 5000}
+  # Stop non-essential odds calls when this share of the daily quota is left.
+  reserve_fraction: 0.10
+  request_timeout_seconds: 30
+
+polling:
+  active_minutes: 10
+  idle_minutes: 60
+  lookahead_hours: 36
+  grade_minutes: 60
+
+matching:
+  fuzzy_threshold: 90          # rapidfuzz score (0-100) to accept a name match

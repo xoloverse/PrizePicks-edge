@@ -1,0 +1,85 @@
+# PrizePicks stat_type -> PropLine market key, per league.
+#
+# Market keys verified against PropLine /v1/coverage/markets and live
+# /v1/sports/{sport}/odds responses on 2026-12-06. Props whose stat isn't here
+# are logged to the unmatched_props table so this file can grow.
+#
+# Deliberately NOT mapped: "Fantasy Score" (each app scores it differently),
+# period stats, "Quarters with N+", "Longest FG", combos.
+
+NBA:
+  Points: player_points
+  Rebounds: player_rebounds
+  Assists: player_assists
+  3-PT Made: player_threes
+  3-PT Attempted: player_threes_attempted
+  Steals: player_steals
+  Blocked Shots: player_blocks
+  Blks+Stls: player_blocks_steals
+  Turnovers: player_turnovers
+  Pts+Rebs: player_points_rebounds
+  Pts+Asts: player_points_assists
+  Rebs+Asts: player_rebounds_assists
+  Pts+Rebs+Asts: player_points_rebounds_assists
+  FG Attempted: player_field_goals_attempted
+  FG Made: player_field_goals_made
+  Free Throws Attempted: player_free_throws_attempted
+  Free Throws Made: player_free_throws_made
+  Two Pointers Attempted: player_twos_attempted
+  Two Pointers Made: player_twos_made
+  Offensive Rebounds: player_offensive_rebounds
+  Defensive Rebounds: player_defensive_rebounds
+
+NFL:
+  Pass Yards: player_pass_yds
+  Pass TDs: player_pass_tds
+  Pass Attempts: player_pass_attempts
+  Pass Completions: player_pass_completions
+  INT: player_pass_interceptions
+  Pass+Rush Yds: player_pass_rush_yds
+  Longest Completion: player_longest_completion
+  Rush Yards: player_rush_yds
+  Rush Attempts: player_rush_attempts
+  Rush TDs: player_rush_tds
+  Longest Rush: player_rush_longest
+  Rush+Rec Yds: player_rush_reception_yds
+  Receiving Yards: player_reception_yds
+  Receptions: player_receptions
+  Rec Targets: player_reception_targets
+  Rec TDs: player_reception_tds
+  Longest Reception: player_reception_longest
+  Anytime TDs: player_anytime_td
+  Kicking Points: player_kicking_points
+  FG Made: player_field_goals_made
+  Tackles+Ast: player_tackles_assists
+  Sacks: player_sacks
+
+NHL:
+  Shots On Goal: player_shots_on_goal
+  Goals: player_goals
+  Assists: player_assists
+  Points: player_points
+  Power Play Points: player_power_play_points
+  Goalie Saves: goalie_saves
+  Blocked Shots: player_blocked_shots
+  Hits: player_hits
+
+# Soccer: mapped, but on 2026-12-06 every soccer player prop on PropLine was
+# one-sided (Yes-only / Over-only / "N+"), which can't be de-vigged. These
+# will show up as "one_sided_only" until two-way prices appear.
+_SOCCER: &soccer
+  Shots: player_shots
+  Shots On Target: player_shots_on_target
+  Goals: anytime_goal_scorer
+  Assists: player_assists
+  Goal + Assist: goal_or_assist
+  Goalie Saves: goalie_saves
+EPL: *soccer
+UCL: *soccer
+LALIGA: *soccer
+BUNDESLIGA: *soccer
+
+# UFC / Boxing: PropLine only has fight-level markets (total_rounds, h2h);
+# PrizePicks fighter stat props have no counterpart.
+UFC: {}
+BOXING: {}
