@@ -226,3 +226,14 @@ async def test_refresh_on_demand_only_when_stale(monkeypatch):
     assert len(calls) == 2
     await bot.lines.aclose()
     await bot.odds.aclose()
+
+
+def test_soccer_stat_keys_and_sums():
+    assert grading.stat_key("UCL", "player_shots") == "shots"
+    assert grading.stat_key("UCL", "goalie_saves") == "saves"
+    assert grading.stat_key("EPL", "anytime_goal_scorer") == "goals"
+    box = {"Bukayo Saka": {"team": "ARS", "stats": {"goals": 1.0, "assists": 1.0, "shots": 4.0}}}
+    pk = Pick(player_name="Bukayo Saka", team="ARS", league="UCL", side="over", line=1.5,
+              market="goal_or_assist", odds_event_id="e", start_time=NOW - timedelta(hours=3))
+    st = grading.grade_one(pk, {"id": "e", "status": "final"}, box, NOW)
+    assert (st.result, st.actual) == ("won", 2.0)

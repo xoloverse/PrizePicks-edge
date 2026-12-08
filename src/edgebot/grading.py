@@ -25,8 +25,11 @@ from .matching.names import NameMatcher, normalize_name
 log = logging.getLogger(__name__)
 
 # Box-score stat_type for a PropLine market key, where it isn't just the key minus "player_"/"goalie_".
+# "a+b" means the sum of two box-score stats.
+_SOCCER = {"anytime_goal_scorer": "goals", "goal_or_assist": "goals+assists"}
 STAT_OVERRIDES: dict[str, dict[str, str]] = {
     "NHL": {"player_points": "points_nhl"},
+    "EPL": _SOCCER, "UCL": _SOCCER, "LALIGA": _SOCCER, "BUNDESLIGA": _SOCCER,
 }
 VOID_STATUSES = {"canceled", "cancelled", "postponed", "abandoned"}
 GRADE_AFTER = timedelta(hours=2, minutes=30)   # don't look before a game can be over
@@ -108,7 +111,8 @@ def grade_one(pick: Pick, game: dict | None, box: dict[str, dict] | None, now: d
     if who is None:
         return Settlement("void", note="not in box score (did not play?)")
     key = stat_key(pick.league, pick.market)
-    actual = box[who]["stats"].get(key)
+    parts = [box[who]["stats"].get(k) for k in key.split("+")]
+    actual = None if any(v is None for v in parts) else sum(float(v) for v in parts)
     if actual is None:
         return Settlement("ungraded", note=f"stat {key!r} not in box score")
     return Settlement(settle(pick.side, pick.line, float(actual)), float(actual), f"box score: {who}")

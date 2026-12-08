@@ -12,7 +12,7 @@ leagues:
   # EPL pick is tagged "estimated".
   EPL:        {prizepicks_league_ids: [14],  odds_sport_key: soccer_epl, sport: soccer, allow_one_sided: true}
   # Off for now (same one-sided situation). Set enabled: true to turn on.
-  UCL:        {prizepicks_league_ids: [79],  odds_sport_key: soccer_uefa_champions_league, sport: soccer, enabled: false, allow_one_sided: true}
+  UCL:        {prizepicks_league_ids: [79],  odds_sport_key: soccer_uefa_champions_league, sport: soccer, allow_one_sided: true}
   LALIGA:     {prizepicks_league_ids: [531], odds_sport_key: soccer_la_liga, sport: soccer, enabled: false, allow_one_sided: true}
   BUNDESLIGA: {prizepicks_league_ids: [533], odds_sport_key: soccer_bundesliga, sport: soccer, enabled: false, allow_one_sided: true}
   UFC:        {prizepicks_league_ids: [12],  odds_sport_key: mma_ufc, sport: mma}

@@ -29,9 +29,10 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - PropLine plan: **free**. Grading does NOT need Hobby: it uses the free `/scores` + `/events/{id}/stats`
   endpoints (the paid `/results` endpoint is 403 on free and isn't used). Owner asked to "build grading for later";
   it turned out to work on free, so it's on (`grading.enabled`).
-- Soccer: **EPL only**, priced with "Option A" (one-sided margin calibration, `pricing/one_sided.py`);
-  UCL/La Liga/Bundesliga kept in config with `enabled: false`. EPL picks tagged estimated/one-sided
-  and need `one_sided.extra_min_edge` more edge.
+- Soccer: **EPL + UCL** (UCL added 2026-12-08), priced with "Option A" (one-sided margin calibration,
+  `pricing/one_sided.py`); La Liga/Bundesliga kept in config with `enabled: false`. Soccer picks are tagged
+  estimated/one-sided (overs only) and need `one_sided.extra_min_edge` more edge. Soccer box scores use
+  goals/assists/shots/shots_on_target/saves (`grading.STAT_OVERRIDES`).
 - Edge reference: **lowest break-even** (`edge_reference: best`, currently 6-Flex 54.21%).
 - Ask the owner before adding any paid service.
 - Times shown in Pacific (`display_timezone: America/Los_Angeles`); the owner's PrizePicks app is in PT.
