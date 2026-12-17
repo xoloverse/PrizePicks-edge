@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+.git/
+**/__pycache__/
+*.pyc
+*.db
+*.sqlite3
+.pytest_cache/
+tests/
+scripts/
+CLAUDE.md

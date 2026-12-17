@@ -13,7 +13,10 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 5. ✅ Entry builder + `/best` (`pricing/entries.py`); bot logs the best 6-pick after each refresh
 6. ✅ APScheduler jobs (refresh 10/60 min active/idle, 36h lookahead; grading hourly; daily pruning),
    `/alerts` (per-server on/off, min edge, channel; each pick alerted once), `/results`
-7. ⬜ Dockerfile, railway.toml, README (Railway Hobby + Postgres)
+7. ✅ Dockerfile + README (Railway Hobby + Postgres). Image built and run live against Postgres 16
+   on 2026-12-17. **No railway.toml on purpose:** Railway's docs (checked 2026-12-17) say Config
+   as Code is deprecated, new services can't opt in, and old files stop working 2027-01-01. Railway
+   auto-builds the Dockerfile; default restart policy is On Failure x10, one deploy at a time.
 
 ## Owner decisions so far
 - Goblin/demon lines: skipped for now (`lines.include_goblin_demon: false`).
@@ -54,3 +57,8 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - Exact hit on an integer line = push; no box score 48h after start = void.
 - `/results` settles `/best` entries per PrizePicks rules as we understand them (pushed/void legs drop
   the entry a size; <2 legs refunds). Check the app for the official rules.
+
+## Docker in a Claude cloud session
+- Start the daemon with `dockerd &`. Builds need the proxy CA: copy /root/.ccr/ca-bundle.crt into
+  the context, add it after FROM in a scratch copy of the Dockerfile, build with `--network host`
+  and HTTPS_PROXY build args. Don't commit that change; Railway doesn't need it.
