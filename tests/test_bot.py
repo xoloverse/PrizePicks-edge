@@ -100,3 +100,58 @@ def test_record_posted_picks_dedupes(tmp_path, priced):
         rows = s.query(Pick).all()
         assert len(rows) == 3 and all(r.posted for r in rows)
         assert rows[0].books[0]["book"] == "pinnacle" and rows[0].breakeven == pytest.approx(picks[0].breakeven.prob)
+
+
+def test_alerts_once_per_pick_and_settings(tmp_path, priced):
+    from edgebot.storage import get_alert_setting, new_alerts, record_alerts, set_alert_setting
+    _, picks = priced
+    init_db(f"sqlite:///{tmp_path}/a.db")
+    passing = [p for p in picks if p.passes]
+    first = new_alerts(picks, min_edge=-1, limit=5)
+    assert first == sorted(passing, key=lambda p: -p.edge)
+    record_alerts(first, channel_id=123)
+    assert new_alerts(picks, min_edge=-1, limit=5) == []
+    assert new_alerts(picks, min_edge=0.99, limit=5) == []
+
+    # no ALERTS_CHANNEL_ID -> off until /alerts on
+    s = get_alert_setting(1, 0.03, None)
+    assert not s.enabled and s.channel_id is None
+    s = set_alert_setting(1, True, 0.05, 999)
+    assert s.enabled and s.min_edge == 0.05 and s.channel_id == 999
+    assert get_alert_setting(1, 0.03, None).channel_id == 999
+    assert get_alert_setting(2, 0.03, 555).enabled  # env channel set -> on by default
+
+
+def test_record_entry_dedupes_same_suggestion(tmp_path, priced):
+    from edgebot.db.models import Entry
+    from edgebot.pricing.entries import build_best_entry
+    from edgebot.storage import record_entry
+    _, picks = priced
+    init_db(f"sqlite:///{tmp_path}/e.db")
+    plan = build_best_entry(picks, 2, "power", load_payouts(ROOT / "payouts.yaml"))
+    assert record_entry(plan) == record_entry(plan)
+    with session_scope() as s:
+        assert s.query(Entry).count() == 1
+
+
+def test_results_embed_renders():
+    from edgebot.grading.results import EntryRecord, Record, ResultsSummary
+    summ = ResultsSummary(days=7, picks=Record(won=6, lost=4, push=1, pending=2, expected_wins=5.8),
+                          by_league={"NBA": Record(won=6, lost=4, expected_wins=5.8)},
+                          entries=EntryRecord(settled=2, staked=2, returned=3.0, expected_return=2.4, cashed=1))
+    d = embeds.results_embed(summ).to_dict()
+    text = str(d)
+    assert "6-4" in text and "60.0% hit" in text and "58.0% expected" in text and "+50.0%" in text
+    assert embeds.DISCLAIMER in d["footer"]["text"]
+
+
+def test_init_db_adds_new_columns(tmp_path):
+    import sqlite3
+    db = tmp_path / "old.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE alert_settings (id INTEGER PRIMARY KEY, guild_id INTEGER UNIQUE, "
+                "enabled BOOLEAN, min_edge FLOAT)")
+    con.commit(); con.close()
+    init_db(f"sqlite:///{db}")
+    cols = [r[1] for r in sqlite3.connect(db).execute("pragma table_info(alert_settings)")]
+    assert "channel_id" in cols

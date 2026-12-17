@@ -143,6 +143,9 @@ class StatusInfo:
     passing: int = 0
     next_refresh: datetime | None = None
     refreshing: bool = False
+    mode: str | None = None              # "active" | "idle"
+    grading: str | None = None           # one-line summary of the last grading run
+    alerts: str | None = None            # e.g. "on in #alerts at +3.0%"
 
 
 def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
@@ -166,7 +169,13 @@ def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
     e.add_field(name="Picks", value=f"{s.priced} priced · {s.passing} pass thresholds", inline=False)
     nxt = "refreshing now…" if s.refreshing else (
         s.next_refresh.astimezone(ET).strftime("%-I:%M %p ET") if s.next_refresh else "not scheduled")
+    if s.mode and not s.refreshing:
+        nxt += f" ({s.mode} cadence)"
     e.add_field(name="Next refresh", value=nxt, inline=False)
+    if s.grading:
+        e.add_field(name="Grading", value=s.grading[:1000], inline=False)
+    if s.alerts:
+        e.add_field(name="Alerts", value=s.alerts, inline=False)
     return _footer(e)
 
 
@@ -234,3 +243,47 @@ def best_embed(plan, *, size: int, requested_type: str, refreshed_at: datetime |
                    f"{len(leg.books)} books: {_books(leg, 4)}" + (f"\n_{', '.join(tags)}_" if tags else ""))[:1024],
             inline=False)
     return _footer(e, f"Data {_ago(refreshed_at, now)} • Check payouts in the app")
+
+
+def alert_embed(p: PricedPick) -> discord.Embed:
+    name, value = pick_field(p)
+    e = discord.Embed(title="New edge", color=COLOR_OK)
+    e.add_field(name=name, value=value, inline=False)
+    return _footer(e)
+
+
+def _rec_line(r) -> str:
+    if not r.decided:
+        return f"no graded picks yet ({r.pending} pending)"
+    s = (f"**{r.won}-{r.lost}** ({r.hit_rate:.1%} hit) vs {r.expected_rate:.1%} expected from fair odds")
+    extra = [f"{n} {k}" for k, n in (("push", r.push), ("void", r.void), ("ungraded", r.ungraded),
+                                    ("pending", r.pending)) if n]
+    return s + (f" · {', '.join(extra)}" if extra else "")
+
+
+def results_embed(summary, now: datetime | None = None) -> discord.Embed:
+    e = discord.Embed(title=f"Results: last {summary.days} days", color=COLOR_INFO,
+                      description="Every pick the bot posted (/picks, /best, alerts), graded against box scores.")
+    e.add_field(name="All picks", value=_rec_line(summary.picks), inline=False)
+    for lg, r in sorted(summary.by_league.items()):
+        if r.decided or r.pending:
+            e.add_field(name=lg, value=_rec_line(r), inline=True)
+    en = summary.entries
+    if en.settled or en.pending:
+        if en.settled:
+            v = (f"{en.settled} settled · {en.cashed} cashed · returned {en.returned:.2f} on {en.staked:.0f} "
+                 f"units ({en.roi:+.1%}) vs expected {en.expected_return:.2f}")
+        else:
+            v = "none settled yet"
+        if en.pending:
+            v += f" · {en.pending} pending"
+        e.add_field(name="/best entries (1 unit each)", value=v, inline=False)
+    if summary.recent:
+        lines = []
+        for pick, res, actual in summary.recent:
+            icon = {"won": "✅", "lost": "❌", "push": "➖"}[res]
+            act = f"{actual:g}" if actual is not None else "?"
+            lines.append(f"{icon} {pick.player_name} {pick.stat_type} {pick.side[0].upper()}{pick.line:g} "
+                         f"→ {act} ({pick.fair_prob:.0%})")
+        e.add_field(name="Recent", value="\n".join(lines)[:1024], inline=False)
+    return _footer(e, "Small samples are noisy; judge over hundreds of picks")

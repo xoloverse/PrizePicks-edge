@@ -1,12 +1,13 @@
 """DB writes shared by the bot and scheduler (sync; call via asyncio.to_thread)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from .db import session_scope
-from .db.models import Pick
+from .db.models import (AlertHistory, AlertSubscription, Entry, EntryLeg, OddsSnapshot, Pick,
+                        PropSnapshot)
 from .pricing.engine import PricedPick
 
 
@@ -48,20 +49,90 @@ def record_posted_picks(picks: list[PricedPick]) -> int:
 
 
 def record_entry(plan) -> int:
-    """Store a recommended entry and its legs (legs are stored as posted picks first)."""
-    from .db.models import Entry, EntryLeg
-
+    """Store a recommended entry and its legs (legs are stored as posted picks first).
+    The same legs + type suggested again within 24h reuse the earlier entry, so /results
+    counts each distinct suggestion once. Returns the entry id."""
     record_posted_picks(plan.legs)
+    now = datetime.now(timezone.utc)
     with session_scope() as s:
-        entry = Entry(size=plan.size, entry_type=plan.entry_type, ev=plan.ev,
-                      power_ev=plan.power_ev, flex_ev=plan.flex_ev)
+        pick_ids = []
         for leg in plan.legs:
             pick = s.execute(
                 select(Pick).where(Pick.projection_id == leg.prop.projection_id, Pick.side == leg.side,
                                    Pick.line == leg.prop.effective_line, Pick.posted.is_(True))
                 .order_by(Pick.created_at).limit(1)
             ).scalar_one()
-            entry.legs.append(EntryLeg(pick_id=pick.id))
+            pick_ids.append(pick.id)
+        recent = s.execute(
+            select(Entry).where(Entry.created_at >= now - timedelta(hours=24),
+                                Entry.entry_type == plan.entry_type, Entry.size == plan.size)
+        ).scalars().all()
+        for e in recent:
+            if sorted(l.pick_id for l in e.legs) == sorted(pick_ids):
+                return e.id
+        entry = Entry(created_at=now, size=plan.size, entry_type=plan.entry_type, ev=plan.ev,
+                      power_ev=plan.power_ev, flex_ev=plan.flex_ev)
+        entry.legs = [EntryLeg(pick_id=pid) for pid in pick_ids]
         s.add(entry)
         s.flush()
         return entry.id
+
+
+def prune_snapshots(odds_days: int, prop_days: int, now: datetime | None = None) -> dict[str, int]:
+    """Delete old raw snapshots. Picks, grades and entries are kept forever."""
+    now = now or datetime.now(timezone.utc)
+    with session_scope() as s:
+        n_odds = s.execute(delete(OddsSnapshot).where(
+            OddsSnapshot.fetched_at < now - timedelta(days=odds_days))).rowcount
+        n_props = s.execute(delete(PropSnapshot).where(
+            PropSnapshot.fetched_at < now - timedelta(days=prop_days))).rowcount
+    return {"odds_snapshots": n_odds or 0, "prop_snapshots": n_props or 0}
+
+
+def get_alert_setting(guild_id: int, default_min_edge: float, default_channel: int | None) -> AlertSubscription:
+    """Return this server's alert setting, creating it (on if ALERTS_CHANNEL_ID is set) on first use."""
+    with session_scope() as s:
+        row = s.execute(select(AlertSubscription).where(AlertSubscription.guild_id == guild_id)).scalar_one_or_none()
+        if row is None:
+            row = AlertSubscription(guild_id=guild_id, enabled=default_channel is not None,
+                                    min_edge=default_min_edge, channel_id=default_channel)
+            s.add(row)
+            s.flush()
+        s.expunge(row)
+        return row
+
+
+def set_alert_setting(guild_id: int, enabled: bool, min_edge: float | None, channel_id: int | None) -> AlertSubscription:
+    with session_scope() as s:
+        row = s.execute(select(AlertSubscription).where(AlertSubscription.guild_id == guild_id)).scalar_one_or_none()
+        if row is None:
+            row = AlertSubscription(guild_id=guild_id, min_edge=0.03)
+            s.add(row)
+        row.enabled = enabled
+        if min_edge is not None:
+            row.min_edge = min_edge
+        if channel_id is not None:
+            row.channel_id = channel_id
+        s.flush()
+        s.expunge(row)
+        return row
+
+
+def new_alerts(picks: list[PricedPick], min_edge: float, limit: int) -> list[PricedPick]:
+    """Passing picks at or above min_edge that haven't been alerted before (best edge first)."""
+    cands = sorted((p for p in picks if p.passes and p.edge >= min_edge), key=lambda p: -p.edge)
+    if not cands:
+        return []
+    with session_scope() as s:
+        sent = set(s.execute(select(AlertHistory.projection_id, AlertHistory.side, AlertHistory.line).where(
+            AlertHistory.projection_id.in_([p.prop.projection_id for p in cands]))).all())
+    return [p for p in cands if (p.prop.projection_id, p.side, p.prop.effective_line) not in sent][:limit]
+
+
+def record_alerts(picks: list[PricedPick], channel_id: int) -> None:
+    record_posted_picks(picks)
+    now = datetime.now(timezone.utc)
+    with session_scope() as s:
+        for p in picks:
+            s.add(AlertHistory(sent_at=now, projection_id=p.prop.projection_id, side=p.side,
+                               line=p.prop.effective_line, edge=p.edge, channel_id=channel_id))

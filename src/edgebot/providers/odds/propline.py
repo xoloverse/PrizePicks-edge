@@ -19,6 +19,7 @@ import logging
 import re
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -183,6 +184,17 @@ class PropLineOddsProvider(OddsProvider):
             payload, league, set(markets), set(self.config.excluded_books), now=result.fetched_at
         )
         return result
+
+    async def fetch_player_games(self, league: str, player_name: str, limit: int = 5) -> dict:
+        """Free-tier player game log (raw box-score stats), 1 request.
+        GET /sports/{key}/players/{name}/games -> {player_name, player_id, games: [{event_id,
+        commence_time, status, stats: {...}}]}. Verified 2026-12-17; an unknown name returns
+        200 with player_id null and no games."""
+        lc = self.config.leagues[league]
+        if not lc.odds_sport_key:
+            raise PropLineError(f"{league} has no PropLine sport key")
+        return await self._get(f"sports/{lc.odds_sport_key}/players/{quote(player_name, safe='')}/games",
+                               params={"limit": limit}, essential=True)
 
     async def fetch_events(self, league: str) -> list[OddsEvent]:
         """Cheap schedule lookup (1 request) used to decide which leagues to poll."""

@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -107,7 +107,7 @@ def parse_projections(payload: dict[str, Any], config: AppConfig, source: str = 
 
 
 def filter_props(props: list[Prop], config: AppConfig, now: datetime | None = None) -> list[Prop]:
-    """Apply config filters: odds_type, combos, games already started."""
+    """Apply config filters: odds_type, combos, games already started or beyond the lookahead."""
     now = now or datetime.now(timezone.utc)
     out = []
     for p in props:
@@ -116,6 +116,8 @@ def filter_props(props: list[Prop], config: AppConfig, now: datetime | None = No
         if not config.lines.include_combo and p.is_combo:
             continue
         if p.start_time <= now:
+            continue
+        if p.start_time > now + timedelta(hours=config.polling.lookahead_hours):
             continue
         if p.status and p.status != "pre_game":
             continue

@@ -120,8 +120,26 @@ class Distributions(BaseModel):
 class Polling(BaseModel):
     active_minutes: int = 10
     idle_minutes: int = 60
+    active_window_hours: int = 6
     lookahead_hours: int = 36
     grade_minutes: int = 60
+
+
+class Grading(BaseModel):
+    after_hours: float = 4
+    give_up_hours: float = 48
+    max_players_per_run: int = 60
+    game_match_hours: float = 3
+
+
+class Alerts(BaseModel):
+    default_min_edge: float = 0.03
+    max_per_refresh: int = 5
+
+
+class Retention(BaseModel):
+    odds_snapshots_days: int = 2
+    prop_snapshots_days: int = 7
 
 
 class Matching(BaseModel):
@@ -139,12 +157,6 @@ class AppConfig(BaseModel):
     book_groups: dict[str, list[str]] = Field(default_factory=dict)
     quote_sanity: QuoteSanity = Field(default_factory=lambda: QuoteSanity())
     exact_line_only: list[str] = Field(default_factory=list)
-
-    def book_group(self, book: str) -> str:
-        for g, members in self.book_groups.items():
-            if book in members:
-                return g
-        return book
     thresholds: Thresholds = Field(default_factory=Thresholds)
     propline: PropLineConfig = Field(default_factory=PropLineConfig)
     edge_reference: str = "best"
@@ -152,6 +164,15 @@ class AppConfig(BaseModel):
     distributions: Distributions = Field(default_factory=Distributions)
     polling: Polling = Field(default_factory=Polling)
     matching: Matching = Field(default_factory=Matching)
+    grading: Grading = Field(default_factory=Grading)
+    alerts: Alerts = Field(default_factory=Alerts)
+    retention: Retention = Field(default_factory=Retention)
+
+    def book_group(self, book: str) -> str:
+        for g, members in self.book_groups.items():
+            if book in members:
+                return g
+        return book
 
     @property
     def enabled_leagues(self) -> list[str]:

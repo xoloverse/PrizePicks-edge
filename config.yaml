@@ -125,8 +125,9 @@ distributions:
 
 propline:
   base_url: https://api.prop-line.com/v1
-  # free  = odds only, 1,000 req/day; picks are recorded as "ungraded".
-  # hobby = $9/mo, 5,000 req/day, enables grading via the results endpoint.
+  # free  = 1,000 req/day. Grading uses the free player game log
+  #         (/sports/{key}/players/{name}/games), 1 request per player.
+  # hobby = $9/mo, 5,000 req/day (more headroom; same grading path).
   plan: free
   # Fallback daily limits if the X-Daily-* headers are missing.
   daily_limits: {free: 1000, hobby: 5000}
@@ -135,10 +136,25 @@ propline:
   request_timeout_seconds: 30
 
 polling:
-  active_minutes: 10
-  idle_minutes: 60
-  lookahead_hours: 36
+  active_minutes: 10           # refresh cadence when a game starts within active_window_hours
+  idle_minutes: 60             # otherwise
+  active_window_hours: 6
+  lookahead_hours: 36          # ignore props starting later than this (saves odds quota)
   grade_minutes: 60
+
+grading:
+  after_hours: 4               # grade a pick this long after its start time
+  give_up_hours: 48            # no box score by then -> void (likely did not play)
+  max_players_per_run: 60      # 1 PropLine request each
+  game_match_hours: 3          # PrizePicks start vs box-score commence time
+
+alerts:
+  default_min_edge: 0.03       # /alerts can change it per server
+  max_per_refresh: 5
+
+retention:
+  odds_snapshots_days: 2
+  prop_snapshots_days: 7
 
 matching:
   fuzzy_threshold: 90          # rapidfuzz score (0-100) to accept a name match

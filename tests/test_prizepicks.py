@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -41,10 +41,22 @@ def test_parse_fields(config):
 
 def test_filter_defaults_drop_goblin_demon_combo_and_started(config):
     props = parse_projections(FIXTURE, config)
+    config.polling.lookahead_hours = 24 * 365
     kept = filter_props(props, config, now=BEFORE_GAMES)
     assert all(p.odds_type == "standard" and not p.is_combo for p in kept)
     assert len(kept) == 4  # 2 NBA + 1 NHL + 1 boxing
     assert filter_props(props, config, now=datetime(2030, 1, 1, tzinfo=timezone.utc)) == []
+
+
+def test_filter_drops_props_beyond_lookahead(config):
+    props = parse_projections(FIXTURE, config)
+    config.polling.lookahead_hours = 24 * 365
+    everything = filter_props(props, config, now=BEFORE_GAMES)
+    config.polling.lookahead_hours = 36
+    near = filter_props(props, config, now=BEFORE_GAMES)
+    cutoff = BEFORE_GAMES + timedelta(hours=36)
+    assert near == [p for p in everything if p.start_time <= cutoff]
+    assert len(near) < len(everything)
 
 
 def test_filter_can_include_goblin_demon(config):

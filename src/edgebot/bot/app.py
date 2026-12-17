@@ -1,4 +1,7 @@
-"""Discord bot: /picks, /player, /status (slash commands, one server only).
+"""Discord bot: /picks /player /best /results /alerts /status (slash commands, one server only).
+
+Background jobs (APScheduler): refresh (active/idle cadence), alerts after each refresh,
+grading every `polling.grade_minutes`, daily snapshot pruning.
 
     python -m edgebot.bot
 """
@@ -12,7 +15,8 @@ from datetime import datetime, timedelta, timezone
 
 import discord
 from discord import app_commands
-from discord.ext import commands, tasks
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from discord.ext import commands
 
 from ..cli import save_snapshot
 from ..db import init_db
@@ -23,7 +27,10 @@ from ..providers.lines import LinesProvider, filter_props, make_lines_provider
 from ..providers.odds.propline import PropLineOddsProvider
 from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
 from ..pricing.entries import build_best_entry
-from ..storage import record_entry, record_posted_picks
+from ..grading.grader import grade_pending
+from ..grading.results import summarize
+from ..storage import (get_alert_setting, new_alerts, prune_snapshots, record_alerts, record_entry,
+                       record_posted_picks, set_alert_setting)
 from . import embeds
 
 log = logging.getLogger("edgebot.bot")
@@ -39,6 +46,8 @@ class BotState:
     last_success: dict[str, datetime] = field(default_factory=dict)
     last_attempt: dict[str, datetime] = field(default_factory=dict)
     errors: dict[str, str | None] = field(default_factory=dict)
+    mode: str = "active"
+    grading: str | None = None
 
 
 class EdgeBot(commands.Bot):
@@ -52,6 +61,7 @@ class EdgeBot(commands.Bot):
         self.odds = PropLineOddsProvider(config, key)
         self._refresh_lock = asyncio.Lock()
         self.guild_obj = discord.Object(id=settings.discord_guild_id) if settings.discord_guild_id else None
+        self.scheduler = AsyncIOScheduler(timezone="UTC")
 
     # ---------- lifecycle ----------
     async def setup_hook(self) -> None:
@@ -62,11 +72,26 @@ class EdgeBot(commands.Bot):
         self.tree.copy_global_to(guild=self.guild_obj)
         synced = await self.tree.sync(guild=self.guild_obj)
         log.info("Synced %d slash commands to guild %s", len(synced), self.guild_obj.id)
-        self.refresh_loop.change_interval(minutes=self.config.polling.active_minutes)
-        self.refresh_loop.start()
+        self._start_scheduler()
+
+    def _start_scheduler(self) -> None:
+        now = datetime.now(timezone.utc)
+        self.state.next_refresh = now
+        common = {"max_instances": 1, "coalesce": True, "misfire_grace_time": 300}
+        self.scheduler.add_job(self.refresh_tick, "interval", minutes=1, id="refresh",
+                               next_run_time=now + timedelta(seconds=5), **common)
+        self.scheduler.add_job(self.grade_job, "interval", minutes=self.config.polling.grade_minutes, id="grade",
+                               next_run_time=now + timedelta(minutes=3), **common)
+        self.scheduler.add_job(self.prune_job, "interval", hours=24, id="prune",
+                               next_run_time=now + timedelta(minutes=5), **common)
+        self.scheduler.start()
+        log.info("Scheduler started: refresh %d/%d min (active/idle), grading every %d min",
+                 self.config.polling.active_minutes, self.config.polling.idle_minutes,
+                 self.config.polling.grade_minutes)
 
     async def close(self) -> None:
-        self.refresh_loop.cancel()
+        if self.scheduler.running:
+            self.scheduler.shutdown(wait=False)
         await self.lines.aclose()
         await self.odds.aclose()
         await super().close()
@@ -74,11 +99,77 @@ class EdgeBot(commands.Bot):
     async def on_ready(self) -> None:
         log.info("Logged in as %s (guilds: %s)", self.user, [g.id for g in self.guilds])
 
-    # ---------- data refresh (Phase 6 replaces this with APScheduler + active/idle cadence) ----------
-    @tasks.loop(minutes=10)
-    async def refresh_loop(self) -> None:
-        await self.do_refresh()
-        self.state.next_refresh = datetime.now(timezone.utc) + timedelta(minutes=self.config.polling.active_minutes)
+    # ---------- scheduled jobs ----------
+    async def refresh_tick(self) -> None:
+        """Runs every minute; refreshes when due. Cadence: active when a game on the board starts
+        within polling.active_window_hours, idle otherwise."""
+        await self.wait_until_ready()
+        now = datetime.now(timezone.utc)
+        if self.state.next_refresh and now < self.state.next_refresh:
+            return
+        try:
+            await self.do_refresh()
+        finally:
+            self.state.mode = self._cadence_mode(now)
+            minutes = (self.config.polling.active_minutes if self.state.mode == "active"
+                       else self.config.polling.idle_minutes)
+            self.state.next_refresh = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+        if self.state.result is not None:
+            await self.send_alerts()
+
+    def _cadence_mode(self, now: datetime) -> str:
+        res = self.state.result
+        if res is None:
+            return "active"  # keep trying at the faster pace until we have data
+        window = now + timedelta(hours=self.config.polling.active_window_hours)
+        soon = any(now < p.start_time <= window for p in filter_props(res.board.props, self.config, now))
+        return "active" if soon else "idle"
+
+    async def grade_job(self) -> None:
+        try:
+            run = await grade_pending(self.odds, self.config)
+        except Exception as e:
+            log.exception("Grading failed")
+            self.state.grading = f"⚠️ last run failed: {type(e).__name__}: {e}"
+            return
+        counts = ", ".join(f"{n} {k}" for k, n in sorted(run.counts().items())) or "nothing new"
+        msg = f"Last run {datetime.now(timezone.utc).astimezone(embeds.ET).strftime('%-I:%M %p ET')}: {counts}"
+        if run.waiting:
+            msg += f", {run.waiting} waiting on box scores"
+        if run.skipped_players:
+            msg += f", {run.skipped_players} players deferred"
+        if run.errors:
+            msg += f"\n⚠️ {len(run.errors)} errors, e.g. {run.errors[0][:200]}"
+        self.state.grading = msg
+
+    async def prune_job(self) -> None:
+        r = self.config.retention
+        try:
+            n = await asyncio.to_thread(prune_snapshots, r.odds_snapshots_days, r.prop_snapshots_days)
+            log.info("Pruned old snapshots: %s", n)
+        except Exception:
+            log.exception("Pruning failed")
+
+    async def send_alerts(self) -> None:
+        if self.guild_obj is None:
+            return
+        try:
+            setting = await asyncio.to_thread(get_alert_setting, self.guild_obj.id,
+                                              self.config.alerts.default_min_edge, self.settings.alerts_channel_id)
+            if not setting.enabled or not setting.channel_id:
+                return
+            channel = self.get_channel(setting.channel_id) or await self.fetch_channel(setting.channel_id)
+            picks = await asyncio.to_thread(new_alerts, self.state.result.picks, setting.min_edge,
+                                            self.config.alerts.max_per_refresh)
+            for p in picks:
+                await channel.send(embed=embeds.alert_embed(p))
+            if picks:
+                await asyncio.to_thread(record_alerts, picks, setting.channel_id)
+                log.info("Sent %d alerts to channel %s", len(picks), setting.channel_id)
+        except discord.HTTPException as e:
+            log.error("Could not post alerts (check the bot can send messages in that channel): %s", e)
+        except Exception:
+            log.exception("Alerts failed")
 
     async def do_refresh(self) -> None:
         if self._refresh_lock.locked():
@@ -129,10 +220,6 @@ class EdgeBot(commands.Bot):
                                         f"{'' if l.passes else ' (below threshold)'}" for l in plan.legs))
             except Exception:
                 log.exception("Best-entry preview failed")
-
-    @refresh_loop.before_loop
-    async def _before(self) -> None:
-        await self.wait_until_ready()
 
 
 def _guard(bot: EdgeBot, interaction: discord.Interaction) -> bool:
@@ -226,12 +313,55 @@ def register_commands(bot: EdgeBot) -> None:
         await interaction.followup.send(embed=embeds.best_embed(
             plan, size=size, requested_type=type, refreshed_at=bot.state.refreshed_at))
 
+    @tree.command(name="results", description="Track record of the bot's posted picks and /best entries")
+    @app_commands.describe(days="Look back this many days (default 7)")
+    async def results_cmd(interaction: discord.Interaction, days: app_commands.Range[int, 1, 365] = 7) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        try:
+            summary = await asyncio.to_thread(summarize, days, bot.payouts)
+        except Exception as e:
+            log.exception("/results failed")
+            await interaction.followup.send(f"Couldn't load results: {type(e).__name__}: {e}", ephemeral=True)
+            return
+        await interaction.followup.send(embed=embeds.results_embed(summary))
+
+    @tree.command(name="alerts", description="Turn automatic edge alerts on/off for this server")
+    @app_commands.describe(enabled="on or off", min_edge="Minimum edge in points, e.g. 3 = +3% (default 3)",
+                           channel="Where to post (default: this channel)")
+    @app_commands.choices(enabled=[app_commands.Choice(name="on", value="on"),
+                                   app_commands.Choice(name="off", value="off")])
+    async def alerts_cmd(interaction: discord.Interaction, enabled: str,
+                         min_edge: app_commands.Range[float, 0.0, 50.0] | None = None,
+                         channel: discord.TextChannel | None = None) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        target = channel.id if channel else (interaction.channel_id if enabled == "on" else None)
+        row = await asyncio.to_thread(set_alert_setting, interaction.guild_id, enabled == "on",
+                                      min_edge / 100 if min_edge is not None else None, target)
+        if row.enabled:
+            msg = (f"Alerts **on** in <#{row.channel_id}> for picks with edge ≥ {row.min_edge:+.1%}. "
+                   f"Each pick is alerted once, at most {bot.config.alerts.max_per_refresh} per refresh.")
+        else:
+            msg = "Alerts **off**."
+        await interaction.response.send_message(msg)
+
     @tree.command(name="status", description="Data freshness, API usage and match stats")
     async def status_cmd(interaction: discord.Interaction) -> None:
         if not _guard(bot, interaction):
             await interaction.response.send_message("This is a private bot.", ephemeral=True)
             return
         st, res, q = bot.state, bot.state.result, bot.odds.quota.info
+        try:
+            a = await asyncio.to_thread(get_alert_setting, interaction.guild_id, bot.config.alerts.default_min_edge,
+                                        bot.settings.alerts_channel_id)
+            alerts_line = (f"on in <#{a.channel_id}> at ≥ {a.min_edge:+.1%}" if a.enabled and a.channel_id
+                           else "off (turn on with /alerts)")
+        except Exception as e:
+            alerts_line = f"⚠️ couldn't read setting: {e}"
         unmatched = Counter(m.status.value for m in res.matched if not m.status.is_match) if res else Counter()
         pp_detail = pl_detail = None
         if res:
@@ -248,7 +378,10 @@ def register_commands(bot: EdgeBot) -> None:
             quota_used=q.used, quota_limit=q.limit, quota_remaining=q.remaining, plan=bot.config.propline.plan,
             unmatched=sum(unmatched.values()), unmatched_by_reason=unmatched,
             priced=len(res.picks) if res else 0, passing=len(res.passing) if res else 0,
-            next_refresh=st.next_refresh, refreshing=st.refreshing,
+            next_refresh=st.next_refresh, refreshing=st.refreshing, mode=st.mode,
+            grading=st.grading or ("no run yet (first run ~3 min after start, then every "
+                                   f"{bot.config.polling.grade_minutes} min)"),
+            alerts=alerts_line,
         )
         await interaction.response.send_message(embed=embeds.status_embed(info))
 

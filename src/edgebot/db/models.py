@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     DateTime,
     Float,
@@ -152,7 +153,7 @@ class AlertHistory(Base):
     side: Mapped[str] = mapped_column(String(8))
     line: Mapped[float] = mapped_column(Float)
     edge: Mapped[float] = mapped_column(Float)
-    channel_id: Mapped[int | None]
+    channel_id: Mapped[int | None] = mapped_column(BigInteger)
     __table_args__ = (UniqueConstraint("projection_id", "side", "line", name="uq_alert"),)
 
 
@@ -161,9 +162,10 @@ class AlertSubscription(Base):
 
     __tablename__ = "alert_settings"
     id: Mapped[int] = mapped_column(primary_key=True)
-    guild_id: Mapped[int] = mapped_column(unique=True)
+    guild_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     min_edge: Mapped[float] = mapped_column(Float, default=0.03)
+    channel_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class SourceStatus(Base):

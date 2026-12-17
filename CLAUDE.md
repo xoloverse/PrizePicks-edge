@@ -11,8 +11,8 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 4. ✅ Discord bot `/picks` `/player` `/status` — live-tested 2026-12-17 (`python -m edgebot.bot`;
    needs DISCORD_TOKEN + DISCORD_GUILD_ID env vars)
 5. ✅ Entry builder + `/best` (`pricing/entries.py`); bot logs the best 6-pick after each refresh
-6. ⬜ Scheduler (APScheduler, active/idle cadence, 36h lookahead), alerts, grading, `/results`,
-   DB retention pruning (odds_snapshots grows ~20k rows/refresh)
+6. ✅ APScheduler jobs (refresh 10/60 min active/idle, 36h lookahead; grading hourly; daily pruning),
+   `/alerts` (per-server on/off, min edge, channel; each pick alerted once), `/results`
 7. ⬜ Dockerfile, railway.toml, README (Railway Hobby + Postgres)
 
 ## Owner decisions so far
@@ -44,3 +44,13 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - `book_groups`: bet99/elabet/sportzino repost one feed, as do the Kambi books; each group counts
   as one book for `min_books` and is averaged before weighting.
 - `exact_line_only`: "longest" markets are never translated from other lines.
+
+## Grading (Phase 6, verified 2026-12-17)
+- Source: PropLine **free** player game log `GET /sports/{key}/players/{name}/games?limit=5`
+  (1 request per player; unknown names return 200 with `player_id: null`). The Hobby-only
+  results endpoint is NOT needed.
+- PrizePicks stat -> box-score keys live in `grading/boxscore.py`. A stat missing from the feed is
+  never assumed to be 0 (graded "ungraded"). NFL `tackles_assists` = solo + assisted.
+- Exact hit on an integer line = push; no box score 48h after start = void.
+- `/results` settles `/best` entries per PrizePicks rules as we understand them (pushed/void legs drop
+  the entry a size; <2 legs refunds). Check the app for the official rules.
