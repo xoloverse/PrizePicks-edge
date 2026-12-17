@@ -390,6 +390,7 @@ def main() -> None:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)
     missing = [n for n, v in (("DISCORD_TOKEN", settings.discord_token), ("DISCORD_GUILD_ID", settings.discord_guild_id),
                                ("PROPLINE_API_KEY", settings.propline_api_key)) if not v]
     if missing:
