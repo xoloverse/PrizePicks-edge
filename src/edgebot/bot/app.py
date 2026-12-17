@@ -27,6 +27,7 @@ from ..providers.lines import LinesProvider, filter_props, make_lines_provider
 from ..providers.odds.propline import PropLineOddsProvider
 from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
 from ..pricing.entries import build_best_entry
+from .. import gamelines as gl
 from ..grading.grader import grade_pending
 from ..grading.results import summarize
 from ..storage import (get_alert_setting, new_alerts, prune_snapshots, record_alerts, record_entry,
@@ -62,6 +63,8 @@ class EdgeBot(commands.Bot):
         self._refresh_lock = asyncio.Lock()
         self.guild_obj = discord.Object(id=settings.discord_guild_id) if settings.discord_guild_id else None
         self.scheduler = AsyncIOScheduler(timezone="UTC")
+        self._gl_cache: dict[str, tuple[datetime, list]] = {}
+        self._gl_lock = asyncio.Lock()
 
     # ---------- lifecycle ----------
     async def setup_hook(self) -> None:
@@ -149,6 +152,29 @@ class EdgeBot(commands.Bot):
             log.info("Pruned old snapshots: %s", n)
         except Exception:
             log.exception("Pruning failed")
+
+    async def game_lines(self, leagues: list[str]) -> tuple[list, dict[str, str], datetime | None]:
+        """Games for these leagues, cached `gamelines.cache_minutes` (1 PropLine request per league)."""
+        gc = self.config.gamelines
+        games, errors, oldest = [], {}, None
+        async with self._gl_lock:
+            for lg in leagues:
+                now = datetime.now(timezone.utc)
+                hit = self._gl_cache.get(lg)
+                if hit is None or now - hit[0] > timedelta(minutes=gc.cache_minutes):
+                    try:
+                        payload = await self.odds.fetch_game_lines(lg)
+                        hit = (now, gl.parse_games(payload, lg, now, gc.lookahead_hours, gc.odds_max_age_minutes,
+                                                   self.config.quote_sanity.max_abs_american))
+                        self._gl_cache[lg] = hit
+                    except Exception as e:
+                        log.warning("Game lines for %s failed: %s", lg, e)
+                        errors[lg] = str(e)[:200]
+                        if hit is None:
+                            continue
+                games.extend(hit[1])
+                oldest = hit[0] if oldest is None or hit[0] < oldest else oldest
+        return games, errors, oldest
 
     async def send_alerts(self) -> None:
         if self.guild_obj is None:
@@ -312,6 +338,53 @@ def register_commands(bot: EdgeBot) -> None:
                 log.exception("Could not record entry")
         await interaction.followup.send(embed=embeds.best_embed(
             plan, size=size, requested_type=type, refreshed_at=bot.state.refreshed_at))
+
+    gl_leagues = [lg for lg in leagues if bot.config.leagues[lg].odds_sport_key]
+
+    async def gl_league_autocomplete(_: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+        return [app_commands.Choice(name=lg, value=lg) for lg in gl_leagues if current.upper() in lg][:25]
+
+    async def book_autocomplete(_: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+        return [app_commands.Choice(name=b, value=b) for b in bot.config.gamelines.books
+                if current.lower() in b][:25]
+
+    @tree.command(name="gamelines", description="Sportsbook game lines: who's expected to win, value prices, parlays")
+    @app_commands.describe(view="winners = win % per game · value = prices beating fair · parlay = most likely winners",
+                           league="One league (default: all)", legs="Parlay legs (2-12, default 4)",
+                           book="Only prices at this sportsbook")
+    @app_commands.choices(view=[app_commands.Choice(name=v, value=v) for v in ("winners", "value", "parlay")])
+    @app_commands.autocomplete(league=gl_league_autocomplete, book=book_autocomplete)
+    async def gamelines_cmd(interaction: discord.Interaction, view: str = "winners", league: str | None = None,
+                            legs: app_commands.Range[int, 2, 12] = 4, book: str | None = None) -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        league = league.upper() if league else None
+        if league and league not in gl_leagues:
+            await interaction.followup.send(f"Unknown league `{league}`. Options: {', '.join(gl_leagues)}",
+                                            ephemeral=True)
+            return
+        books = set(bot.config.gamelines.books)
+        if book:
+            if book.lower() not in books:
+                await interaction.followup.send(f"Unknown book `{book}`. Options: {', '.join(sorted(books))}",
+                                                ephemeral=True)
+                return
+            books = {book.lower()}
+        games, errors, fetched = await bot.game_lines([league] if league else gl_leagues)
+        if view == "value":
+            bets = [b for g in games for b in gl.value_bets(g, books, bot.config.gamelines.min_ev)]
+            emb = embeds.gamelines_value_embed(bets, league=league, book=book, errors=errors, fetched_at=fetched)
+        else:
+            views = [v for v in (gl.winners(g, books) for g in games) if v]
+            if view == "parlay":
+                emb = embeds.gamelines_parlay_embed(gl.favorites_parlay(views, legs), legs=legs, book=book,
+                                                    errors=errors, fetched_at=fetched)
+            else:
+                emb = embeds.gamelines_winners_embed(views, league=league, book=book, errors=errors,
+                                                     fetched_at=fetched)
+        await interaction.followup.send(embed=emb)
 
     @tree.command(name="results", description="Track record of the bot's posted picks and /best entries")
     @app_commands.describe(days="Look back this many days (default 7)")

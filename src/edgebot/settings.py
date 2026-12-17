@@ -137,6 +137,14 @@ class Alerts(BaseModel):
     max_per_refresh: int = 5
 
 
+class GameLines(BaseModel):
+    books: list[str] = Field(default_factory=list)
+    min_ev: float = 0.01
+    lookahead_hours: float = 36
+    odds_max_age_minutes: float = 15
+    cache_minutes: float = 10
+
+
 class Retention(BaseModel):
     odds_snapshots_days: int = 2
     prop_snapshots_days: int = 7
@@ -167,6 +175,7 @@ class AppConfig(BaseModel):
     grading: Grading = Field(default_factory=Grading)
     alerts: Alerts = Field(default_factory=Alerts)
     retention: Retention = Field(default_factory=Retention)
+    gamelines: GameLines = Field(default_factory=GameLines)
 
     def book_group(self, book: str) -> str:
         for g, members in self.book_groups.items():

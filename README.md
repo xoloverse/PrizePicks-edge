@@ -20,6 +20,7 @@ All commands are slash commands, registered only in your server (`DISCORD_GUILD_
 | `/picks [league] [min_edge]` | Top picks by edge (fair win % minus break-even) |
 | `/player <name>` | Every current prop for one player, with fair % and why a prop couldn't be priced |
 | `/best [size 2-6] [auto\|power\|flex]` | Best entry of that size from any sport, with its expected value per $1 |
+| `/gamelines [winners\|value\|parlay] [league] [legs] [book]` | Sportsbook moneyline/spread/total: each team's fair win %, prices that beat Pinnacle, or the chance a parlay of the likeliest winners all hits |
 | `/results [days]` | Track record of everything the bot posted, graded against box scores |
 | `/alerts on\|off [min_edge] [channel]` | Post each new pick at or above an edge once (default +3%) |
 | `/status` | Data freshness, PropLine requests used today, match rate, grading and alerts |
@@ -45,6 +46,14 @@ All commands are slash commands, registered only in your server (`DISCORD_GUILD_
 Refreshes run every 10 minutes when a game on the board starts within 6 hours, otherwise hourly.
 That stays inside PropLine's free 1,000 requests a day. Raw odds snapshots are kept 2 days and
 PrizePicks snapshots 7 days. Picks, grades and entries are kept for good.
+
+### `/gamelines`
+
+PrizePicks has no team bets, so this is a separate sportsbook tool. Win chances come from
+Pinnacle's moneyline with the vig removed, or from the average of 3+ books when Pinnacle has no
+line. "Best price" only considers the books in `gamelines.books`; use `book:` for just yours.
+Each call fetches at most one PropLine request per league, cached for 10 minutes. The parlay view
+shows the honest chance that every leg hits. It assumes the games are independent.
 
 ## 1. Create the Discord bot
 

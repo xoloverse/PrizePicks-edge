@@ -158,3 +158,14 @@ retention:
 
 matching:
   fuzzy_threshold: 90          # rapidfuzz score (0-100) to accept a name match
+
+# /gamelines: sportsbook moneylines/spreads/totals vs Pinnacle's de-vigged price.
+# PrizePicks has no team bets; this is a separate sportsbook tool.
+gamelines:
+  # Books you might actually bet at (US-facing). Only these are shown as "best price".
+  books: [draftkings, fanduel, betmgm, caesars, williamhill_us, espnbet, thescorebet, fanatics, betrivers,
+          hardrock, ballybet, betparx, fliff, novig, prophetx, bovada, betonlineag, lowvig]
+  min_ev: 0.01                 # value view: show prices at least +1% vs fair
+  lookahead_hours: 36
+  odds_max_age_minutes: 15
+  cache_minutes: 10            # each refresh costs 1 PropLine request per league

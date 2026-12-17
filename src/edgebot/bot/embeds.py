@@ -287,3 +287,92 @@ def results_embed(summary, now: datetime | None = None) -> discord.Embed:
                          f"→ {act} ({pick.fair_prob:.0%})")
         e.add_field(name="Recent", value="\n".join(lines)[:1024], inline=False)
     return _footer(e, "Small samples are noisy; judge over hundreds of picks")
+
+
+# ---------- /gamelines ----------
+def _am(p: float | None) -> str:
+    return "—" if p is None else f"{p:+.0f}"
+
+
+def _book(b: str | None) -> str:
+    return (b or "").replace("_", " ").title() or "—"
+
+
+def _pt(market: str, name: str, point: float | None) -> str:
+    if market == "h2h":
+        return f"{name} ML"
+    if market == "totals":
+        return f"{name} {point:g}"
+    return f"{name} {point:+g}"
+
+
+def gamelines_winners_embed(views, *, league: str | None, book: str | None, errors: dict[str, str],
+                            fetched_at: datetime | None, now: datetime | None = None, limit: int = 15) -> discord.Embed:
+    now = now or datetime.now(timezone.utc)
+    views = sorted(views, key=lambda v: (v.game.start, -v.favorite.fair))
+    e = discord.Embed(title="Who's expected to win" + (f" · {league}" if league else ""), color=COLOR_INFO,
+                      description="Win chances from Pinnacle's moneyline with the vig removed. "
+                                  f"Best price shown at {_book(book) if book else 'your books'}. "
+                                  "EV = expected profit per $1 at that price.")
+    for v in views[:limit]:
+        parts = []
+        for o in v.outcomes:
+            ev = f", EV {o.ev:+.1%}" if o.ev is not None else ""
+            parts.append(f"**{v.game.display(o.name)}** {o.fair:.0%} ({_am(o.best_price)} {_book(o.best_book)}{ev})")
+        src = "" if v.source == "Pinnacle" else f"\n_{v.source}_"
+        e.add_field(name=f"{v.game.league} · {v.game.label} · {_game_time(v.game.start)}",
+                    value=" · ".join(parts)[:1000] + src, inline=False)
+    if not views:
+        e.description += "\n\nNo games with prices in the next 36 hours."
+    elif len(views) > limit:
+        e.description += f"\n\nShowing the next {limit} of {len(views)} games; filter with `league`."
+    if errors:
+        e.add_field(name="⚠️ Data problems", value="; ".join(f"{k}: {v}" for k, v in errors.items())[:1000],
+                    inline=False)
+    return _footer(e, f"Odds {_ago(fetched_at, now)}")
+
+
+def gamelines_value_embed(bets, *, league: str | None, book: str | None, errors: dict[str, str],
+                          fetched_at: datetime | None, now: datetime | None = None) -> discord.Embed:
+    now = now or datetime.now(timezone.utc)
+    e = discord.Embed(title="Game-line value vs Pinnacle" + (f" · {league}" if league else ""), color=COLOR_OK,
+                      description="Prices that beat Pinnacle's fair (no-vig) price at the same line. "
+                                  "Bet singles, only at the listed price or better.")
+    for b in sorted(bets, key=lambda b: -b.ev)[:MAX_FIELDS]:
+        e.add_field(name=f"{_pt(b.market, b.game.display(b.name), b.point)} · {_book(b.book)} {_am(b.price)} · EV {b.ev:+.1%}",
+                    value=f"{b.game.league} · {b.game.label} · {_game_time(b.game.start)}\n"
+                          f"Fair **{b.fair:.1%}** (Pinnacle {_am(b.pin_price)})", inline=False)
+    if not bets:
+        e.description += "\n\nNothing clears the minimum edge right now."
+    if errors:
+        e.add_field(name="⚠️ Data problems", value="; ".join(f"{k}: {v}" for k, v in errors.items())[:1000],
+                    inline=False)
+    return _footer(e, f"Odds {_ago(fetched_at, now)}")
+
+
+def gamelines_parlay_embed(plan, *, legs: int, book: str | None, errors: dict[str, str],
+                           fetched_at: datetime | None, now: datetime | None = None) -> discord.Embed:
+    now = now or datetime.now(timezone.utc)
+    if plan is None:
+        e = discord.Embed(title=f"{legs}-leg favorites parlay", color=COLOR_WARN,
+                          description="Not enough games with prices to build it.")
+        return _footer(e, f"Odds {_ago(fetched_at, now)}")
+    miss = 1 - plan.hit_prob
+    e = discord.Embed(title=f"{len(plan.legs)}-leg parlay of the most likely winners", color=COLOR_WARN,
+                      description=f"Chance **all {len(plan.legs)} win: {plan.hit_prob:.1%}**. "
+                                  f"You lose the whole stake about **{miss:.0%}** of the time.\n"
+                                  f"Fair parlay odds: {_am(plan.fair_american)}.")
+    for v in plan.legs:
+        f = v.favorite
+        e.add_field(name=f"{v.game.display(f.name)} ML · {f.fair:.0%} to win",
+                    value=f"{v.game.league} · {v.game.label} · {_game_time(v.game.start)}\n"
+                          f"Best: {_am(f.best_price)} {_book(f.best_book)}", inline=False)
+    if plan.payout is not None:
+        e.add_field(name="If every leg is bet at its best listed price",
+                    value=f"Pays {plan.payout:.2f}x · expected value {plan.ev:+.1%} per $1. Your book's parlay "
+                          "price may differ, and prices from different books can't be combined in one parlay.",
+                    inline=False)
+    if errors:
+        e.add_field(name="⚠️ Data problems", value="; ".join(f"{k}: {v}" for k, v in errors.items())[:1000],
+                    inline=False)
+    return _footer(e, f"Odds {_ago(fetched_at, now)} • Only stake what you can afford to lose")

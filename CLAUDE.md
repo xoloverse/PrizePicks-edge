@@ -62,3 +62,8 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - Start the daemon with `dockerd &`. Builds need the proxy CA: copy /root/.ccr/ca-bundle.crt into
   the context, add it after FROM in a scratch copy of the Dockerfile, build with `--network host`
   and HTTPS_PROXY build args. Don't commit that change; Railway doesn't need it.
+
+## /gamelines (added 2026-12-17, owner request)
+- `gamelines.py`: sportsbook h2h/spreads/totals vs Pinnacle de-vig (consensus of 3+ books if no
+  Pinnacle). Outcomes keyed by PropLine `side` (home/away/draw); DraftKings abbreviates team names.
+- On-demand fetch, cached `gamelines.cache_minutes`; 1 PropLine request per league.
