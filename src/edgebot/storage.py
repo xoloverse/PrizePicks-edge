@@ -45,3 +45,23 @@ def record_posted_picks(picks: list[PricedPick]) -> int:
             ))
             new += 1
     return new
+
+
+def record_entry(plan) -> int:
+    """Store a recommended entry and its legs (legs are stored as posted picks first)."""
+    from .db.models import Entry, EntryLeg
+
+    record_posted_picks(plan.legs)
+    with session_scope() as s:
+        entry = Entry(size=plan.size, entry_type=plan.entry_type, ev=plan.ev,
+                      power_ev=plan.power_ev, flex_ev=plan.flex_ev)
+        for leg in plan.legs:
+            pick = s.execute(
+                select(Pick).where(Pick.projection_id == leg.prop.projection_id, Pick.side == leg.side,
+                                   Pick.line == leg.prop.effective_line, Pick.posted.is_(True))
+                .order_by(Pick.created_at).limit(1)
+            ).scalar_one()
+            entry.legs.append(EntryLeg(pick_id=pick.id))
+        s.add(entry)
+        s.flush()
+        return entry.id

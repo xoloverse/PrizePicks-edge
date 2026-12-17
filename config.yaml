@@ -50,7 +50,23 @@ sharp_books: [circa, bookmaker_eu, betonlineag, lowvig]
 # Never used as a price source: DFS apps post synthetic/even-money or
 # payout-scaled lines, and PrizePicks would just be agreeing with itself.
 excluded_books: [prizepicks, underdog, sleeper, dabble, parlayplay, pick6, betr, chalkboard]
-min_books: 2                   # or Pinnacle alone
+min_books: 2                   # or Pinnacle alone (counted by book GROUP, see below)
+
+# Books that repost the same price feed (verified 2026-12-17: identical prices
+# across hundreds of props). Each group counts as ONE book: its members are
+# averaged first, so three copies of one price can't pass min_books.
+book_groups:
+  sweeps_feed: [bet99, elabet, sportzino]
+  kambi: [unibet, betrivers, betparx, ballybet]
+
+# Drop a book's two-way quote if it looks broken (e.g. ProphetX Over -10000).
+quote_sanity:
+  max_overround: 1.15          # implied(over)+implied(under) above this = bad quote
+  min_overround: 0.98          # below this = arbitrage/stale
+  max_abs_american: 2000
+
+# Never estimate these from another line: their distributions are too lumpy.
+exact_line_only: [player_rush_longest, player_reception_longest, player_longest_completion]
 
 thresholds:
   min_fair_prob: 0.55

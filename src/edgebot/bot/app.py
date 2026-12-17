@@ -22,7 +22,8 @@ from ..pipeline import RefreshResult, refresh
 from ..providers.lines import LinesProvider, filter_props, make_lines_provider
 from ..providers.odds.propline import PropLineOddsProvider
 from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
-from ..storage import record_posted_picks
+from ..pricing.entries import build_best_entry
+from ..storage import record_entry, record_posted_picks
 from . import embeds
 
 log = logging.getLogger("edgebot.bot")
@@ -117,6 +118,17 @@ class EdgeBot(commands.Bot):
                 log.exception("Saving refresh to DB failed")
             log.info("Refresh done: %d matched, %d priced, %d passing", len(res.matched), len(res.picks),
                      len(res.passing))
+            try:
+                plan = build_best_entry(res.picks, 6, "auto", self.payouts,
+                                        max_per_game=self.config.thresholds.max_legs_per_game)
+                if plan:
+                    log.info("Best 6-pick: %s EV %.3f (power %.3f, flex %s) | %s", plan.entry_type, plan.ev,
+                             plan.power_ev, f"{plan.flex_ev:.3f}" if plan.flex_ev else "-",
+                             " | ".join(f"{l.prop.league} {l.prop.player_name} {l.prop.stat_type} "
+                                        f"{l.side[0].upper()}{l.prop.effective_line:g} {l.fair_prob:.1%}"
+                                        f"{'' if l.passes else ' (below threshold)'}" for l in plan.legs))
+            except Exception:
+                log.exception("Best-entry preview failed")
 
     @refresh_loop.before_loop
     async def _before(self) -> None:
@@ -188,6 +200,31 @@ def register_commands(bot: EdgeBot) -> None:
             await interaction.followup.send(f"No current standard props found for **{name}**.", ephemeral=True)
             return
         await interaction.followup.send(embed=embeds.player_embed(display, rows, bot.state.refreshed_at))
+
+    @tree.command(name="best", description="Best PrizePicks entry of a given size, any sport, with its EV")
+    @app_commands.describe(size="Number of picks (2-6)", type="power, flex, or auto (higher EV)")
+    @app_commands.choices(type=[app_commands.Choice(name=t, value=t) for t in ("auto", "power", "flex")])
+    async def best_cmd(interaction: discord.Interaction, size: app_commands.Range[int, 2, 6] = 6,
+                       type: str = "auto") -> None:
+        if not _guard(bot, interaction):
+            await interaction.response.send_message("This is a private bot.", ephemeral=True)
+            return
+        await interaction.response.defer(thinking=True)
+        if await _not_ready(interaction, bot):
+            return
+        if type == "flex" and size not in bot.payouts.flex:
+            await interaction.followup.send(f"No Flex payout for {size} picks; Flex is {sorted(bot.payouts.flex)}.",
+                                            ephemeral=True)
+            return
+        plan = build_best_entry(bot.state.result.picks, size, type, bot.payouts,
+                                max_per_game=bot.config.thresholds.max_legs_per_game)
+        if plan is not None:
+            try:
+                await asyncio.to_thread(record_entry, plan)
+            except Exception:
+                log.exception("Could not record entry")
+        await interaction.followup.send(embed=embeds.best_embed(
+            plan, size=size, requested_type=type, refreshed_at=bot.state.refreshed_at))
 
     @tree.command(name="status", description="Data freshness, API usage and match stats")
     async def status_cmd(interaction: discord.Interaction) -> None:

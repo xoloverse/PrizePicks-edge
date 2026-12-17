@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from ..matching.matcher import MatchedProp
 from ..settings import AppConfig, Payouts
 from .dist import dist_for
-from .odds import devig, weighted_average
+from .odds import american_to_prob, devig, weighted_average
 from .one_sided import MarginCalibration
 from .payouts import Breakeven, reference_breakeven
 
@@ -88,7 +88,37 @@ class PricingEngine:
         return max(t.max_line_diff, t.max_line_diff_pct * abs(line))
 
     def _supported(self, books: list[BookFair]) -> bool:
-        return len({b.book for b in books}) >= self.config.min_books or any(b.book == "pinnacle" for b in books)
+        groups = {self.config.book_group(b.book) for b in books}
+        return len(groups) >= self.config.min_books or any(b.book == "pinnacle" for b in books)
+
+    def _sane(self, over: float, under: float) -> bool:
+        qs = self.config.quote_sanity
+        if abs(over) > qs.max_abs_american or abs(under) > qs.max_abs_american:
+            return False
+        total = american_to_prob(over) + american_to_prob(under)
+        return qs.min_overround <= total <= qs.max_overround
+
+    def _expand(self, b: BookFair) -> list[BookFair]:
+        # collapsed groups carry "a+b+c" names; any member identifies the group
+        return [BookFair(name, b.line, b.fair_over, b.weight, b.method) for name in b.book.split("+")]
+
+    def _collapse_groups(self, books: list[BookFair]) -> list[BookFair]:
+        """Average copycat books into one entry per group (weight = the group's max)."""
+        by_group: dict[str, list[BookFair]] = defaultdict(list)
+        for b in books:
+            by_group[self.config.book_group(b.book)].append(b)
+        out = []
+        for g, members in by_group.items():
+            if len(members) == 1:
+                out.append(members[0])
+                continue
+            m0 = members[0]
+            out.append(BookFair(
+                book="+".join(sorted(x.book for x in members)), line=m0.line,
+                fair_over=sum(x.fair_over for x in members) / len(members),
+                weight=max(x.weight for x in members), method=m0.method,
+                price_over=m0.price_over, price_under=m0.price_under, source_fair_over=m0.source_fair_over))
+        return out
 
     def book_fairs(self, mp: MatchedProp, now: datetime) -> list[BookFair]:
         prop = mp.prop
@@ -117,8 +147,13 @@ class PricingEngine:
                     one_sided.setdefault(k, sides["over"])
                 del two_way[k]
 
+        no_translate = (mp.market or "") in self.config.exact_line_only
         per_book: dict[str, list[BookFair]] = defaultdict(list)
         for (book, line), s in two_way.items():
+            if not self._sane(s["over"], s["under"]):
+                continue  # broken quote, e.g. Over -10000
+            if line != L and no_translate:
+                continue
             fo, _, _ = devig(s["over"], s["under"])
             if line == L:
                 per_book[book].append(BookFair(book, line, fo, self.weight(book), "exact", s["over"], s["under"], fo))
@@ -128,6 +163,8 @@ class PricingEngine:
         if lc.allow_one_sided:
             for (book, line), price in one_sided.items():
                 if any(bf.method in ("exact", "translated") for bf in per_book.get(book, [])):
+                    continue
+                if line != L and no_translate:
                     continue
                 fo = self.calibration.fair_from_one_sided(book, price)
                 if line == L:
@@ -142,7 +179,8 @@ class PricingEngine:
             opts.sort(key=lambda b: (rank[b.method], abs(b.line - L)))
             chosen.append(opts[0])
         exact = [b for b in chosen if b.method == "exact"]
-        return exact if self._supported(exact) else chosen
+        use = exact if self._supported(exact) else chosen
+        return self._collapse_groups(use)
 
     def price(self, mp: MatchedProp, now: datetime | None = None) -> PricedPick | PriceFailure:
         now = now or datetime.now(timezone.utc)
@@ -152,7 +190,7 @@ class PricingEngine:
         books = self.book_fairs(mp, now)
         if not books:
             return PriceFailure(mp, "no_fresh_prices")
-        if not self._supported(books):
+        if not self._supported([b for bk in books for b in self._expand(bk)]):
             return PriceFailure(mp, "too_few_books")
 
         fair_over = weighted_average([(b.fair_over, b.weight) for b in books])

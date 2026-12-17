@@ -8,9 +8,9 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 1. ✅ Skeleton, config, DB models, PrizePicks client (`python -m edgebot.cli`)
 2. ✅ PropLine client + matching (`python -m edgebot.match_report`)
 3. ✅ De-vig/edge math + tests (`python -m edgebot.picks_report [--all]`)
-4. 🟡 Discord bot `/picks` `/player` `/status` — built and unit-tested; **live Discord test pending**
-   (start with `python -m edgebot.bot`; needs DISCORD_TOKEN + DISCORD_GUILD_ID env vars)
-5. ⬜ Entry builder + `/best`
+4. ✅ Discord bot `/picks` `/player` `/status` — live-tested 2026-12-17 (`python -m edgebot.bot`;
+   needs DISCORD_TOKEN + DISCORD_GUILD_ID env vars)
+5. ✅ Entry builder + `/best` (`pricing/entries.py`); bot logs the best 6-pick after each refresh
 6. ⬜ Scheduler (APScheduler, active/idle cadence, 36h lookahead), alerts, grading, `/results`,
    DB retention pruning (odds_snapshots grows ~20k rows/refresh)
 7. ⬜ Dockerfile, railway.toml, README (Railway Hobby + Postgres)
@@ -37,3 +37,10 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - The PropLine key is a network secret injected by the proxy; run CLIs with
   `PROPLINE_API_KEY=proxy-injected` (any placeholder). Never print or commit real keys.
 - Discord hosts (`discord.com`, `gateway.discord.gg`) are allowed in the Default environment.
+
+## Quote hygiene (added 2026-12-17)
+- `quote_sanity`: two-way quotes with |price| > 2000 or implied sum outside 0.98–1.15 are dropped
+  (ProphetX posted Over -10000 / Under -230 on an NFL longest-rush prop).
+- `book_groups`: bet99/elabet/sportzino repost one feed, as do the Kambi books; each group counts
+  as one book for `min_books` and is averaged before weighting.
+- `exact_line_only`: "longest" markets are never translated from other lines.

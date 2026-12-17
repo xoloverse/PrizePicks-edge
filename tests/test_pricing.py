@@ -255,3 +255,31 @@ def test_engine_threshold_rejects(engine):
             q("fd", "over", 2.5, -112), q("fd", "under", 2.5, -108)])
     r = engine.price(m, NOW)
     assert isinstance(r, PricedPick) and not r.passes and "min" in r.reject_reason
+
+
+def test_engine_drops_broken_quotes(engine):
+    # ProphetX-style Over -10000 / Under -230 must be ignored, leaving one book -> too few
+    m = mp([q("prophetx", "over", 2.5, -10000), q("prophetx", "under", 2.5, -230),
+            q("dk", "over", 2.5, -115), q("dk", "under", 2.5, -105)])
+    assert engine.price(m, NOW).reason == "too_few_books"
+    # huge overround (sum of implied ~1.3) also dropped
+    assert not engine._sane(-200, -200)
+    assert engine._sane(-110, -110)
+
+
+def test_engine_copycat_books_count_once(engine):
+    m = mp([q(b, s, 2.5, p) for b in ("bet99", "elabet", "sportzino")
+            for s, p in (("over", -180), ("under", 130))])
+    assert engine.price(m, NOW).reason == "too_few_books"
+    m2 = mp(m.quotes + [q("dk", "over", 2.5, -150), q("dk", "under", 2.5, 120)])
+    r = engine.price(m2, NOW)
+    assert isinstance(r, PricedPick)
+    exp = (devig(-180, 130)[0] + devig(-150, 120)[0]) / 2  # group averaged, weight 1 each
+    assert r.fair_over == pytest.approx(exp)
+
+
+def test_engine_longest_markets_exact_line_only(engine):
+    quotes = [q(b, s, 4.5, p, market="player_rush_longest") for b in ("dk", "fd")
+              for s, p in (("over", -120), ("under", 100))]
+    m = mp(quotes, line=5.5, league="NFL", market="player_rush_longest")
+    assert engine.price(m, NOW).reason == "no_fresh_prices"

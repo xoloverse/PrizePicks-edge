@@ -100,6 +100,12 @@ class PropLineConfig(BaseModel):
         return self.daily_limits.get(self.plan, 1000)
 
 
+class QuoteSanity(BaseModel):
+    max_overround: float = 1.15
+    min_overround: float = 0.98
+    max_abs_american: float = 2000
+
+
 class OneSided(BaseModel):
     default_margin: float = 1.08
     min_calibration_pairs: int = 5
@@ -130,6 +136,15 @@ class AppConfig(BaseModel):
     sharp_books: list[str] = Field(default_factory=list)
     excluded_books: list[str] = Field(default_factory=list)
     min_books: int = 2
+    book_groups: dict[str, list[str]] = Field(default_factory=dict)
+    quote_sanity: QuoteSanity = Field(default_factory=lambda: QuoteSanity())
+    exact_line_only: list[str] = Field(default_factory=list)
+
+    def book_group(self, book: str) -> str:
+        for g, members in self.book_groups.items():
+            if book in members:
+                return g
+        return book
     thresholds: Thresholds = Field(default_factory=Thresholds)
     propline: PropLineConfig = Field(default_factory=PropLineConfig)
     edge_reference: str = "best"

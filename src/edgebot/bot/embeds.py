@@ -196,3 +196,41 @@ def find_player_rows(name: str, matched: list[MatchedProp], picks: list[PricedPi
             status=failures_by_id.get(pid) or m.status.value.replace("_", " "),
         ))
     return group[0].prop.player_name, rows
+
+
+def best_embed(plan, *, size: int, requested_type: str, refreshed_at: datetime | None,
+               now: datetime | None = None) -> discord.Embed:
+    now = now or datetime.now(timezone.utc)
+    if plan is None:
+        e = discord.Embed(title=f"Best {size}-pick entry", color=COLOR_WARN,
+                          description=f"Couldn't build a {size}-pick entry from the current board "
+                                      "(not enough priced legs that fit the rules).")
+        return _footer(e, f"Data {_ago(refreshed_at, now)}")
+    plus = plan.ev > 1
+    e = discord.Embed(title=f"Best {size}-pick {plan.entry_type.title()} entry",
+                      color=COLOR_OK if plus and plan.all_legs_pass else COLOR_WARN)
+    ret = f"{plan.ev:.3f}"
+    lines = [f"Expected return per $1: **${ret}** ({(plan.ev - 1):+.1%})"]
+    alt = []
+    alt.append(f"Power {plan.power_ev:.3f}")
+    if plan.flex_ev is not None:
+        alt.append(f"Flex {plan.flex_ev:.3f}")
+    lines.append("EV by type: " + " · ".join(alt)
+                 + (" → recommended: **" + plan.entry_type.title() + "**" if requested_type == "auto" else ""))
+    if not plus:
+        lines.append("⚠️ **No +EV entry of this size right now.** This is the least-bad option.")
+    elif not plan.all_legs_pass:
+        lines.append("⚠️ Some legs are below the pick thresholds (marked ▫️).")
+    lines.append("Max 2 legs per game, 1 per player, no negatively correlated pairs. "
+                 "EV assumes legs are independent.")
+    e.description = "\n".join(lines)
+    for leg in plan.legs:
+        pr = leg.prop
+        side = "Over" if leg.side == "over" else "Under"
+        tags = [t for t, on in (("estimated", leg.estimated), ("one-sided", leg.one_sided)) if on]
+        e.add_field(
+            name=f"{'✅' if leg.passes else '▫️'} {pr.player_name} — {pr.stat_type} {side} {pr.effective_line:g}"[:256],
+            value=(f"Fair **{leg.fair_prob:.1%}** · Edge {leg.edge:+.1%} · {pr.league} · {_game_time(pr.start_time)}\n"
+                   f"{len(leg.books)} books: {_books(leg, 4)}" + (f"\n_{', '.join(tags)}_" if tags else ""))[:1024],
+            inline=False)
+    return _footer(e, f"Data {_ago(refreshed_at, now)} • Check payouts in the app")
