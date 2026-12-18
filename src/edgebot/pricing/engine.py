@@ -51,6 +51,9 @@ class PricedPick:
     books: list[BookFair] = field(default_factory=list)
     passes: bool = False
     reject_reason: str | None = None
+    # Context filled in by the bot after pricing; never changes the math above.
+    news: object | None = None          # news.PickNews
+    move: float | None = None           # fair-prob change for this side over news.movement_minutes
 
     @property
     def prop(self):

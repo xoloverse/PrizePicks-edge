@@ -28,6 +28,8 @@ from ..providers.odds.propline import PropLineOddsProvider
 from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
 from ..pricing.entries import build_best_entry
 from .. import gamelines as gl
+from ..movement import MovementTracker
+from ..news import NewsBoard, parse_injuries, parse_lineups
 from ..grading.grader import grade_pending
 from ..grading.results import summarize
 from ..storage import (get_alert_setting, new_alerts, prune_snapshots, record_alerts, record_entry,
@@ -49,6 +51,9 @@ class BotState:
     errors: dict[str, str | None] = field(default_factory=dict)
     mode: str = "active"
     grading: str | None = None
+    news: dict = field(default_factory=dict)          # league -> NewsBoard
+    news_errors: dict = field(default_factory=dict)   # league -> error text
+    news_checked: datetime | None = None
 
 
 class EdgeBot(commands.Bot):
@@ -64,6 +69,7 @@ class EdgeBot(commands.Bot):
         self.guild_obj = discord.Object(id=settings.discord_guild_id) if settings.discord_guild_id else None
         self.scheduler = AsyncIOScheduler(timezone="UTC")
         self._gl_cache: dict[str, tuple[datetime, list]] = {}
+        self.movement = MovementTracker()
         self._gl_lock = asyncio.Lock()
 
     # ---------- lifecycle ----------
@@ -153,6 +159,48 @@ class EdgeBot(commands.Bot):
         except Exception:
             log.exception("Pruning failed")
 
+    # ---------- news + movement context ----------
+    async def refresh_news(self, now: datetime) -> None:
+        nc = self.config.news
+        if self.state.news_checked and now - self.state.news_checked < timedelta(minutes=nc.refresh_minutes):
+            return
+        self.state.news_checked = now
+        for lg in nc.leagues:
+            if lg not in self.config.leagues or not self.config.leagues[lg].enabled:
+                continue
+            try:
+                inj = parse_injuries(await self.odds.fetch_injuries(lg))
+                lu = parse_lineups(await self.odds.fetch_lineups(lg))
+                self.state.news[lg] = NewsBoard.build(lg, inj, lu, now)
+                self.state.news_errors.pop(lg, None)
+            except Exception as e:  # keep the previous board; say so in /status
+                log.warning("Injuries/lineups for %s failed: %s", lg, e)
+                self.state.news_errors[lg] = f"{type(e).__name__}: {e}"[:200]
+
+    def annotate(self, res: RefreshResult, now: datetime) -> None:
+        """Attach injury/lineup news and price movement to each pick; drop ruled-out players."""
+        from zoneinfo import ZoneInfo
+        et = ZoneInfo("America/New_York")
+        self.movement.update(res.picks, now)
+        blocked = 0
+        for p in res.picks:
+            board = self.state.news.get(p.prop.league)
+            if board is not None:
+                p.news = board.for_player(p.prop.player_name, p.prop.team,
+                                          p.prop.start_time.astimezone(et).date().isoformat(), now,
+                                          self.config.news.teammate_window_hours)
+                if p.news.blocked and p.passes:
+                    p.passes, p.reject_reason = False, "ruled_out"
+                    blocked += 1
+            p.move = self.movement.change(p.prop.projection_id, p.side, self.config.movement.minutes, now)
+        if blocked:
+            log.info("Removed %d passing picks on players ruled out or inactive", blocked)
+
+    def entry_pool(self, picks: list) -> list:
+        """Picks /best may use: no ruled-out players, and (by default) no questionable ones."""
+        risky_ok = not self.config.news.exclude_risky_from_best
+        return [p for p in picks if not (p.news and (p.news.blocked or (p.news.risky and not risky_ok)))]
+
     async def game_lines(self, leagues: list[str]) -> tuple[list, dict[str, str], datetime | None]:
         """Games for these leagues, cached `gamelines.cache_minutes` (1 PropLine request per league)."""
         gc = self.config.gamelines
@@ -185,8 +233,11 @@ class EdgeBot(commands.Bot):
             if not setting.enabled or not setting.channel_id:
                 return
             channel = self.get_channel(setting.channel_id) or await self.fetch_channel(setting.channel_id)
-            picks = await asyncio.to_thread(new_alerts, self.state.result.picks, setting.min_edge,
-                                            self.config.alerts.max_per_refresh)
+            pool = self.state.result.picks
+            if self.config.news.exclude_risky_from_alerts:
+                pool = [p for p in pool if not (p.news and p.news.risky)]
+            picks = await asyncio.to_thread(new_alerts, pool, setting.min_edge,
+                                            self.config.alerts.max_per_refresh, self.config.movement.alert_min_move)
             for p in picks:
                 await channel.send(embed=embeds.alert_embed(p))
             if picks:
@@ -216,6 +267,11 @@ class EdgeBot(commands.Bot):
                 return
             finally:
                 self.state.refreshing = False
+            try:
+                await self.refresh_news(now)
+                self.annotate(res, now)
+            except Exception:
+                log.exception("Adding injury/lineup/movement context failed")
             self.state.result = res
             self.state.refreshed_at = now
             self.state.last_error = None
@@ -236,7 +292,7 @@ class EdgeBot(commands.Bot):
             log.info("Refresh done: %d matched, %d priced, %d passing", len(res.matched), len(res.picks),
                      len(res.passing))
             try:
-                plan = build_best_entry(res.picks, 6, "auto", self.payouts,
+                plan = build_best_entry(self.entry_pool(res.picks), 6, "auto", self.payouts,
                                         max_per_game=self.config.thresholds.max_legs_per_game)
                 if plan:
                     log.info("Best 6-pick: %s EV %.3f (power %.3f, flex %s) | %s", plan.entry_type, plan.ev,
@@ -260,6 +316,19 @@ async def _not_ready(interaction: discord.Interaction, bot: EdgeBot) -> bool:
         await interaction.followup.send(msg, ephemeral=True)
         return True
     return False
+
+
+def _news_status(st: BotState) -> str:
+    parts = []
+    for lg, b in sorted(st.news.items()):
+        n_out = sum(1 for i in b.injuries.values() if i.severity == "out")
+        parts.append(f"{lg}: {len(b.injuries)} on report ({n_out} out), {len(b.lineups)} in lineups")
+    for lg, err in sorted(st.news_errors.items()):
+        parts.append(f"⚠️ {lg}: {err}")
+    if not parts:
+        return "not loaded yet"
+    when = st.news_checked.astimezone(embeds.ET).strftime("%-I:%M %p ET") if st.news_checked else "?"
+    return f"Checked {when}\n" + "\n".join(parts)
 
 
 def register_commands(bot: EdgeBot) -> None:
@@ -329,7 +398,7 @@ def register_commands(bot: EdgeBot) -> None:
             await interaction.followup.send(f"No Flex payout for {size} picks; Flex is {sorted(bot.payouts.flex)}.",
                                             ephemeral=True)
             return
-        plan = build_best_entry(bot.state.result.picks, size, type, bot.payouts,
+        plan = build_best_entry(bot.entry_pool(bot.state.result.picks), size, type, bot.payouts,
                                 max_per_game=bot.config.thresholds.max_legs_per_game)
         if plan is not None:
             try:
@@ -452,6 +521,7 @@ def register_commands(bot: EdgeBot) -> None:
             unmatched=sum(unmatched.values()), unmatched_by_reason=unmatched,
             priced=len(res.picks) if res else 0, passing=len(res.passing) if res else 0,
             next_refresh=st.next_refresh, refreshing=st.refreshing, mode=st.mode,
+            news=_news_status(st),
             grading=st.grading or ("no run yet (first run ~3 min after start, then every "
                                    f"{bot.config.polling.grade_minutes} min)"),
             alerts=alerts_line,

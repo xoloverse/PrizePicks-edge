@@ -1,0 +1,794 @@
+{
+ "sport": "hockey_nhl",
+ "count": 2,
+ "games": [
+  {
+   "event_id": 1023882,
+   "game_date": "2026-12-16",
+   "source_game_id": "2026020547",
+   "teams": [
+    {
+     "team_abbr": "NYR",
+     "team": "New York Rangers",
+     "home": false,
+     "status": "confirmed",
+     "updated_at": "2026-12-17T00:41:16.043406Z",
+     "players": [
+      {
+       "player_name": "Dylan Garand",
+       "player_id": "nhl:8482193",
+       "position": "G",
+       "role": "starter",
+       "status": "confirmed",
+       "since": "2026-12-17T00:41:16.043406Z"
+      },
+      {
+       "player_name": "Adam Fox",
+       "player_id": "nhl:8479323",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Alexis Lafreni\u00e8re",
+       "player_id": "nhl:8482109",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Anton Blidh",
+       "player_id": "nhl:8477320",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "J.T. Miller",
+       "player_id": "nhl:8476468",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Jaroslav Chmelar",
+       "player_id": "nhl:8482877",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Joonas Korpisalo",
+       "player_id": "nhl:8476914",
+       "position": "G",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Marcus Pettersson",
+       "player_id": "nhl:8477969",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Matthew Robertson",
+       "player_id": "nhl:8481525",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Max Sasson",
+       "player_id": "nhl:8484136",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Mika Zibanejad",
+       "player_id": "nhl:8476459",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Noah Laba",
+       "player_id": "nhl:8483690",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Ryan McLeod",
+       "player_id": "nhl:8480802",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Scott Morrow",
+       "player_id": "nhl:8482666",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Sean Durzi",
+       "player_id": "nhl:8480434",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Taylor Raddysh",
+       "player_id": "nhl:8479390",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Tye Kartye",
+       "player_id": "nhl:8481789",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Vladimir Tarasenko",
+       "player_id": "nhl:8475765",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Vladislav Gavrikov",
+       "player_id": "nhl:8478882",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Will Cuylle",
+       "player_id": "nhl:8482157",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Glenn Gawdin",
+       "player_id": "nhl:8478446",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T00:02:36.724674Z"
+      },
+      {
+       "player_name": "Marc Del Gaizo",
+       "player_id": "nhl:8481743",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      },
+      {
+       "player_name": "Matt Rempe",
+       "player_id": "nhl:8482460",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T00:21:01.317590Z"
+      }
+     ]
+    },
+    {
+     "team_abbr": "PHI",
+     "team": "Philadelphia Flyers",
+     "home": true,
+     "status": "confirmed",
+     "updated_at": "2026-12-17T00:41:16.043406Z",
+     "players": [
+      {
+       "player_name": "Joseph Woll",
+       "player_id": "nhl:8479361",
+       "position": "G",
+       "role": "starter",
+       "status": "confirmed",
+       "since": "2026-12-17T00:41:16.043406Z"
+      },
+      {
+       "player_name": "Aleksei Kolosov",
+       "player_id": "nhl:8482783",
+       "position": "G",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Cam York",
+       "player_id": "nhl:8481546",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Christian Dvorak",
+       "player_id": "nhl:8477989",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Cole Knuble",
+       "player_id": "nhl:8483787",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Denver Barkey",
+       "player_id": "nhl:8484142",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Jamie Drysdale",
+       "player_id": "nhl:8482142",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Matvei Michkov",
+       "player_id": "nhl:8484387",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Michael Bunting",
+       "player_id": "nhl:8478047",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Nick Seeler",
+       "player_id": "nhl:8476372",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Noah Cates",
+       "player_id": "nhl:8480220",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Owen Tippett",
+       "player_id": "nhl:8480015",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Porter Martone",
+       "player_id": "nhl:8485406",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Rasmus Ristolainen",
+       "player_id": "nhl:8477499",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Sean Couturier",
+       "player_id": "nhl:8476461",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Simon Benoit",
+       "player_id": "nhl:8481122",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Travis Konecny",
+       "player_id": "nhl:8478439",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Travis Sanheim",
+       "player_id": "nhl:8477948",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Trevor Zegras",
+       "player_id": "nhl:8481533",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "Tyson Foerster",
+       "player_id": "nhl:8482159",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      },
+      {
+       "player_name": "David Jiricek",
+       "player_id": "nhl:8483460",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T00:02:36.724674Z"
+      },
+      {
+       "player_name": "Noel Acciari",
+       "player_id": "nhl:8478569",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T00:02:36.724674Z"
+      },
+      {
+       "player_name": "Oliver Bonk",
+       "player_id": "nhl:8484148",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T00:25:06.340788Z"
+      }
+     ]
+    }
+   ],
+   "checked_at": null
+  },
+  {
+   "event_id": 1023883,
+   "game_date": "2026-12-16",
+   "source_game_id": "2026020548",
+   "teams": [
+    {
+     "team_abbr": "NYI",
+     "team": "New York Islanders",
+     "home": false,
+     "status": "confirmed",
+     "updated_at": "2026-12-17T02:10:41.259903Z",
+     "players": [
+      {
+       "player_name": "Semyon Varlamov",
+       "player_id": "nhl:8473575",
+       "position": "G",
+       "role": "starter",
+       "status": "confirmed",
+       "since": "2026-12-17T02:10:41.259903Z"
+      },
+      {
+       "player_name": "Adam Pelech",
+       "player_id": "nhl:8476917",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Ben Hutton",
+       "player_id": "nhl:8477018",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Bo Horvat",
+       "player_id": "nhl:8477500",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Brayden Schenn",
+       "player_id": "nhl:8475170",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Casey Cizikas",
+       "player_id": "nhl:8475231",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Emil Heineman",
+       "player_id": "nhl:8482476",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Ilya Sorokin",
+       "player_id": "nhl:8478009",
+       "position": "G",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Jean-Gabriel Pageau",
+       "player_id": "nhl:8476419",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Logan Stanley",
+       "player_id": "nhl:8479378",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Mathew Barzal",
+       "player_id": "nhl:8478445",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Matias Maccelli",
+       "player_id": "nhl:8481711",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Matthew Kessel",
+       "player_id": "nhl:8482516",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Matthew Schaefer",
+       "player_id": "nhl:8485366",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Mitchell Chaffee",
+       "player_id": "nhl:8482070",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Ondrej Palat",
+       "player_id": "nhl:8476292",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Quinn Finley",
+       "player_id": "nhl:8483441",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Scott Mayfield",
+       "player_id": "nhl:8476429",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Simon Holmstrom",
+       "player_id": "nhl:8481601",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Victor Eklund",
+       "player_id": "nhl:8485388",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Pierre Engvall",
+       "player_id": "nhl:8478115",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Ryan Pulock",
+       "player_id": "nhl:8477506",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      },
+      {
+       "player_name": "Tony DeAngelo",
+       "player_id": "nhl:8477950",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T01:40:07.928896Z"
+      }
+     ]
+    },
+    {
+     "team_abbr": "COL",
+     "team": "Colorado Avalanche",
+     "home": true,
+     "status": "confirmed",
+     "updated_at": "2026-12-17T02:10:41.259903Z",
+     "players": [
+      {
+       "player_name": "Ilya Nabokov",
+       "player_id": "nhl:8484996",
+       "position": "G",
+       "role": "starter",
+       "status": "confirmed",
+       "since": "2026-12-17T02:10:41.259903Z"
+      },
+      {
+       "player_name": "Artturi Lehkonen",
+       "player_id": "nhl:8477476",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Brent Burns",
+       "player_id": "nhl:8470613",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Brett Kulak",
+       "player_id": "nhl:8476967",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Brock Nelson",
+       "player_id": "nhl:8475754",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Cale Makar",
+       "player_id": "nhl:8480069",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Devon Toews",
+       "player_id": "nhl:8478038",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Fedor Svechkov",
+       "player_id": "nhl:8482768",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Gabriel Landeskog",
+       "player_id": "nhl:8476455",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Jaden Schwartz",
+       "player_id": "nhl:8475768",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Martin Necas",
+       "player_id": "nhl:8480039",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Matthew DiMarsico",
+       "player_id": "nhl:8486151",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Nazem Kadri",
+       "player_id": "nhl:8475172",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Nicolas Roy",
+       "player_id": "nhl:8478462",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Noah Juulsen",
+       "player_id": "nhl:8478454",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Parker Kelly",
+       "player_id": "nhl:8480448",
+       "position": "C",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Sam Malinski",
+       "player_id": "nhl:8484258",
+       "position": "D",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Scott Wedgewood",
+       "player_id": "nhl:8475809",
+       "position": "G",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "T.J. Hughes",
+       "player_id": "nhl:8486171",
+       "position": "R",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Zachary L'Heureux",
+       "player_id": "nhl:8482742",
+       "position": "L",
+       "role": "active",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Logan O'Connor",
+       "player_id": "nhl:8481186",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Mackenzie Blackwood",
+       "player_id": "nhl:8478406",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      },
+      {
+       "player_name": "Mike Reilly",
+       "player_id": "nhl:8476422",
+       "position": null,
+       "role": "inactive",
+       "status": "confirmed",
+       "since": "2026-12-17T01:32:00.887907Z"
+      }
+     ]
+    }
+   ],
+   "checked_at": null
+  }
+ ]
+}

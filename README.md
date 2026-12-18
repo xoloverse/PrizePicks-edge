@@ -39,7 +39,17 @@ All commands are slash commands, registered only in your server (`DISCORD_GUILD_
 4. **Edge:** fair probability minus the lowest PrizePicks break-even (6-Flex, 54.21%).
    `payouts.yaml` holds the payout tables. **Check them against the app**, because PrizePicks
    changes them.
-5. **Grading:** about 4 hours after a game starts, posted picks are graded against PropLine's free
+5. **Injuries, lineups and price movement (context, never in the math):** every 30 minutes the bot
+   pulls PropLine's free injury reports (ESPN plus the NBA's official report) and starting lineups
+   for NBA, NHL and NFL.
+   - Players ruled out, or inactive in a confirmed lineup, are dropped.
+   - Questionable or doubtful players are flagged and kept out of `/best` and alerts.
+   - Picks whose teammate was ruled out in the last 24 hours get a 📰 flag, since lines can lag
+     that news.
+   - The bot also tracks how each pick's fair % moved over the last 90 minutes (📈/📉). It alerts
+     on a passing pick whose fair % rose 3+ points even below the alert edge, the classic "stale
+     PrizePicks line" signal.
+6. **Grading:** about 4 hours after a game starts, posted picks are graded against PropLine's free
    player game log. A stat exactly on an integer line is a push. No box score after 48 hours is a
    void. A stat the feed doesn't report is marked "ungraded" and is never assumed to be 0.
 

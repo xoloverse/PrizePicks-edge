@@ -169,3 +169,17 @@ gamelines:
   lookahead_hours: 36
   odds_max_age_minutes: 15
   cache_minutes: 10            # each refresh costs 1 PropLine request per league
+
+# Injury reports + starting lineups (PropLine free tier). Context only; never changes fair %.
+news:
+  leagues: [NBA, NHL, NFL]
+  refresh_minutes: 30          # 2 PropLine requests per league per refresh
+  teammate_window_hours: 24    # flag picks whose teammate was ruled out this recently
+  exclude_risky_from_best: true     # questionable/doubtful players stay out of /best
+  exclude_risky_from_alerts: true
+
+# Sharp-price movement between refreshes (kept in memory).
+movement:
+  minutes: 90                  # compare against the price this long ago
+  show_min: 0.015              # show moves of 1.5 points or more
+  alert_min_move: 0.03         # alert on a passing pick whose fair % rose 3+ points

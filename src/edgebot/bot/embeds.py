@@ -45,6 +45,15 @@ def _books(p: PricedPick, limit: int = 5) -> str:
     return s + (f" +{len(names) - limit}" if len(names) > limit else "")
 
 
+def context_lines(p: PricedPick, show_min: float = 0.015) -> list[str]:
+    out = list(p.news.notes()) if p.news is not None else []
+    if p.move is not None and abs(p.move) >= show_min:
+        arrow = "📈" if p.move > 0 else "📉"
+        way = "toward" if p.move > 0 else "against"
+        out.append(f"{arrow} sharp price moved {p.move * 100:+.1f} pts {way} this pick")
+    return out
+
+
 def pick_field(p: PricedPick) -> tuple[str, str]:
     pr = p.prop
     side = "Over" if p.side == "over" else "Under"
@@ -56,7 +65,8 @@ def pick_field(p: PricedPick) -> tuple[str, str]:
         tags.append("one-sided")
     value = (f"Fair **{p.fair_prob:.1%}** · Edge **{p.edge:+.1%}** · {pr.league} · {_game_time(pr.start_time)}\n"
              f"{len(p.books)} book{'s' if len(p.books) != 1 else ''}: {_books(p)}"
-             + (f"\n_{', '.join(tags)}_" if tags else ""))
+             + (f"\n_{', '.join(tags)}_" if tags else "")
+             + "".join(f"\n{c}" for c in context_lines(p)))
     return name[:256], value[:1024]
 
 
@@ -143,6 +153,7 @@ class StatusInfo:
     passing: int = 0
     next_refresh: datetime | None = None
     refreshing: bool = False
+    news: str | None = None              # injuries/lineups feed health
     mode: str | None = None              # "active" | "idle"
     grading: str | None = None           # one-line summary of the last grading run
     alerts: str | None = None            # e.g. "on in #alerts at +3.0%"
@@ -172,6 +183,8 @@ def status_embed(s: StatusInfo, now: datetime | None = None) -> discord.Embed:
     if s.mode and not s.refreshing:
         nxt += f" ({s.mode} cadence)"
     e.add_field(name="Next refresh", value=nxt, inline=False)
+    if s.news:
+        e.add_field(name="Injuries & lineups", value=s.news[:1000], inline=False)
     if s.grading:
         e.add_field(name="Grading", value=s.grading[:1000], inline=False)
     if s.alerts:
@@ -240,7 +253,8 @@ def best_embed(plan, *, size: int, requested_type: str, refreshed_at: datetime |
         e.add_field(
             name=f"{'✅' if leg.passes else '▫️'} {pr.player_name} — {pr.stat_type} {side} {pr.effective_line:g}"[:256],
             value=(f"Fair **{leg.fair_prob:.1%}** · Edge {leg.edge:+.1%} · {pr.league} · {_game_time(pr.start_time)}\n"
-                   f"{len(leg.books)} books: {_books(leg, 4)}" + (f"\n_{', '.join(tags)}_" if tags else ""))[:1024],
+                   f"{len(leg.books)} books: {_books(leg, 4)}" + (f"\n_{', '.join(tags)}_" if tags else "")
+                   + "".join(f"\n{c}" for c in context_lines(leg)))[:1024],
             inline=False)
     return _footer(e, f"Data {_ago(refreshed_at, now)} • Check payouts in the app")
 

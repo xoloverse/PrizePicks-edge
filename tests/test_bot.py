@@ -155,3 +155,15 @@ def test_init_db_adds_new_columns(tmp_path):
     init_db(f"sqlite:///{db}")
     cols = [r[1] for r in sqlite3.connect(db).execute("pragma table_info(alert_settings)")]
     assert "channel_id" in cols
+
+
+def test_alerts_include_movers_below_edge(tmp_path, priced):
+    from edgebot.storage import new_alerts
+    _, picks = priced
+    init_db(f"sqlite:///{tmp_path}/m.db")
+    passing = [p for p in picks if p.passes]
+    for p in picks:
+        p.move = None
+    assert new_alerts(picks, min_edge=0.99, limit=5) == []
+    passing[0].move = 0.04
+    assert new_alerts(picks, min_edge=0.99, limit=5, move_min=0.03) == [passing[0]]

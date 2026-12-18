@@ -145,6 +145,20 @@ class GameLines(BaseModel):
     cache_minutes: float = 10
 
 
+class News(BaseModel):
+    leagues: list[str] = Field(default_factory=lambda: ["NBA", "NHL", "NFL"])
+    refresh_minutes: float = 30
+    teammate_window_hours: float = 24
+    exclude_risky_from_best: bool = True
+    exclude_risky_from_alerts: bool = True
+
+
+class Movement(BaseModel):
+    minutes: float = 90
+    show_min: float = 0.015
+    alert_min_move: float = 0.03
+
+
 class Retention(BaseModel):
     odds_snapshots_days: int = 2
     prop_snapshots_days: int = 7
@@ -176,6 +190,8 @@ class AppConfig(BaseModel):
     alerts: Alerts = Field(default_factory=Alerts)
     retention: Retention = Field(default_factory=Retention)
     gamelines: GameLines = Field(default_factory=GameLines)
+    news: News = Field(default_factory=News)
+    movement: Movement = Field(default_factory=Movement)
 
     def book_group(self, book: str) -> str:
         for g, members in self.book_groups.items():

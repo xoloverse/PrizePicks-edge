@@ -203,6 +203,20 @@ class PropLineOddsProvider(OddsProvider):
             raise PropLineError(f"{league} has no PropLine sport key")
         return await self._get(f"sports/{lc.odds_sport_key}/odds", {"markets": "h2h,spreads,totals"})
 
+    async def fetch_injuries(self, league: str) -> dict:
+        """Current injury report (ESPN + NBA official), 1 request. Free tier."""
+        return await self._get(f"sports/{self._sport(league)}/injuries")
+
+    async def fetch_lineups(self, league: str) -> dict:
+        """Projected/confirmed lineups for recent and upcoming games, 1 request. Free tier."""
+        return await self._get(f"sports/{self._sport(league)}/lineups")
+
+    def _sport(self, league: str) -> str:
+        lc = self.config.leagues[league]
+        if not lc.odds_sport_key:
+            raise PropLineError(f"{league} has no PropLine sport key")
+        return lc.odds_sport_key
+
     async def fetch_events(self, league: str) -> list[OddsEvent]:
         """Cheap schedule lookup (1 request) used to decide which leagues to poll."""
         lc = self.config.leagues[league]

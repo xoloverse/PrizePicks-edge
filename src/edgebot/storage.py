@@ -118,9 +118,12 @@ def set_alert_setting(guild_id: int, enabled: bool, min_edge: float | None, chan
         return row
 
 
-def new_alerts(picks: list[PricedPick], min_edge: float, limit: int) -> list[PricedPick]:
-    """Passing picks at or above min_edge that haven't been alerted before (best edge first)."""
-    cands = sorted((p for p in picks if p.passes and p.edge >= min_edge), key=lambda p: -p.edge)
+def new_alerts(picks: list[PricedPick], min_edge: float, limit: int,
+               move_min: float | None = None) -> list[PricedPick]:
+    """Passing picks at or above min_edge (or whose fair % rose at least move_min recently)
+    that haven't been alerted before (best edge first)."""
+    cands = sorted((p for p in picks if p.passes and (p.edge >= min_edge or (
+        move_min is not None and p.move is not None and p.move >= move_min))), key=lambda p: -p.edge)
     if not cands:
         return []
     with session_scope() as s:

@@ -67,3 +67,11 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
 - `gamelines.py`: sportsbook h2h/spreads/totals vs Pinnacle de-vig (consensus of 3+ books if no
   Pinnacle). Outcomes keyed by PropLine `side` (home/away/draw); DraftKings abbreviates team names.
 - On-demand fetch, cached `gamelines.cache_minutes`; 1 PropLine request per league.
+
+## Injuries, lineups, movement (added 2026-12-18, owner request)
+- `news.py`: PropLine free `/sports/{key}/injuries` + `/lineups` (shapes verified 2026-12-18), every
+  `news.refresh_minutes` for NBA/NHL/NFL (2 requests/league). Context only: never changes fair %.
+  Ruled out / inactive in a confirmed lineup -> pick dropped; questionable/doubtful -> flagged and
+  kept out of /best + alerts. Team codes differ per league between feeds (`news.TEAM_ALIASES`).
+- `movement.py`: in-memory fair-% history per projection (resets on restart and when PrizePicks moves
+  its line). Alerts also fire on passing picks whose fair % rose `movement.alert_min_move`.
