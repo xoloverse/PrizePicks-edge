@@ -7,7 +7,7 @@
 # Deliberately NOT mapped: "Fantasy Score" (each app scores it differently),
 # period stats, "Quarters with N+", "Longest FG", combos.
 
-NBA:
+NBA: &nba_stats
   Points: player_points
   Rebounds: player_rebounds
   Assists: player_assists
@@ -30,7 +30,7 @@ NBA:
   Offensive Rebounds: player_offensive_rebounds
   Defensive Rebounds: player_defensive_rebounds
 
-NFL:
+NFL: &nfl_stats
   Pass Yards: player_pass_yds
   Pass TDs: player_pass_tds
   Pass Attempts: player_pass_attempts
@@ -53,6 +53,16 @@ NFL:
   FG Made: player_field_goals_made
   Tackles+Ast: player_tackles_assists
   Sacks: player_sacks
+
+# College uses the same PropLine market keys as the pros (verified 2026-12-18).
+CBB: *nba_stats
+CFB: *nfl_stats
+
+# Tennis: only per-player markets can be matched by name. "Total Games",
+# "Total Sets", "Total Tie Breaks" are match totals (no player on the book side)
+# and "Break Points Won" is posted only by DFS apps (verified 2026-12-18).
+TENNIS:
+  Total Games Won: player_games_won
 
 NHL:
   Shots On Goal: player_shots_on_goal

@@ -54,6 +54,7 @@ class BotState:
     grading: str | None = None
     news: dict = field(default_factory=dict)          # league -> NewsBoard
     news_errors: dict = field(default_factory=dict)   # league -> error text
+    odds_cache: dict = field(default_factory=dict)    # league -> OddsResult (per-league cadence)
     news_checked: datetime | None = None
 
 
@@ -260,7 +261,7 @@ class EdgeBot(commands.Bot):
             try:
                 aliases = await asyncio.to_thread(load_aliases, True)
                 res = await refresh(self.config, self.payouts, self.stat_map, self.lines, self.odds,
-                                    aliases=aliases)
+                                    aliases=aliases, odds_cache=self.state.odds_cache)
             except Exception as e:  # never let a refresh crash the bot
                 log.exception("Refresh failed")
                 self.state.last_error = f"{type(e).__name__}: {e}"
@@ -281,12 +282,13 @@ class EdgeBot(commands.Bot):
                 self.state.last_success["PrizePicks"] = now
             odds_errors = {k: v for o in res.odds.values() for k, v in o.errors.items()}
             self.state.errors["PropLine"] = "; ".join(f"{k}: {v}" for k, v in odds_errors.items()) or None
-            if any(o.quotes for o in res.odds.values()):
+            if any(res.odds[lg].quotes for lg in res.fresh_leagues):
                 self.state.last_success["PropLine"] = now
             try:
                 props = filter_props(res.board.props, self.config)
                 await asyncio.to_thread(save_snapshot, res.board, props, self.lines.name)
-                await asyncio.to_thread(save_results, res.matched, res.odds, self.odds,
+                fresh = [m for m in res.matched if m.prop.league in res.fresh_leagues]
+                await asyncio.to_thread(save_results, fresh, res.odds, self.odds,
                                         self.config.thresholds.max_line_diff)
             except Exception:
                 log.exception("Saving refresh to DB failed")
@@ -431,7 +433,7 @@ def register_commands(bot: EdgeBot) -> None:
 
     @tree.command(name="gamelines", description="Sportsbook game lines: who's expected to win, value prices, parlays")
     @app_commands.describe(view="winners = win % per game · value = prices beating fair · parlay = most likely winners",
-                           league="One league (default: all)", legs="Parlay legs (2-12, default 4)",
+                           league="One league (default: all but CBB/tennis)", legs="Parlay legs (2-12, default 4)",
                            book="Only prices at this sportsbook")
     @app_commands.choices(view=[app_commands.Choice(name=v, value=v) for v in ("winners", "value", "parlay")])
     @app_commands.autocomplete(league=gl_league_autocomplete, book=book_autocomplete)
@@ -453,7 +455,8 @@ def register_commands(bot: EdgeBot) -> None:
                                                 ephemeral=True)
                 return
             books = {book.lower()}
-        games, errors, fetched = await bot.game_lines([league] if league else gl_leagues)
+        default = [lg for lg in gl_leagues if lg not in bot.config.gamelines.not_in_default]
+        games, errors, fetched = await bot.game_lines([league] if league else default)
         if view == "value":
             bets = [b for g in games for b in gl.value_bets(g, books, bot.config.gamelines.min_ev)]
             emb = embeds.gamelines_value_embed(bets, league=league, book=book, errors=errors, fetched_at=fetched)

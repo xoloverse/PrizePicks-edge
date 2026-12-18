@@ -1,0 +1,67 @@
+{
+ "player_name": "Lisa Pigato",
+ "player_id": "kambi:1004495322",
+ "sport_key": "tennis",
+ "opponent": null,
+ "games": [
+  {
+   "event_id": "1030144",
+   "commence_time": "2026-12-16T18:26:28Z",
+   "status": "final",
+   "home_team": "Lisa Pigato",
+   "away_team": "Liv Boulard",
+   "home_score": 12,
+   "away_score": 5,
+   "team_abbr": "",
+   "player_team": null,
+   "opponent": null,
+   "opponent_abbr": null,
+   "is_home": null,
+   "season": null,
+   "season_type": null,
+   "mlb_game_pk": null,
+   "nhl_game_id": null,
+   "result": null,
+   "stats": {
+    "games_w": 12.0,
+    "games": 17.0,
+    "sets": 2.0,
+    "set_1_games": 6.0,
+    "set_2_games": 6.0,
+    "total_games": 12.0,
+    "sets_won": 2.0
+   }
+  },
+  {
+   "event_id": "1027980",
+   "commence_time": "2026-12-14T15:55:00Z",
+   "status": "final",
+   "home_team": "Lisa Pigato",
+   "away_team": "Aneta Laboutkova",
+   "home_score": 16,
+   "away_score": 13,
+   "team_abbr": "",
+   "player_team": null,
+   "opponent": null,
+   "opponent_abbr": null,
+   "is_home": null,
+   "season": null,
+   "season_type": null,
+   "mlb_game_pk": null,
+   "nhl_game_id": null,
+   "result": null,
+   "stats": {
+    "games_w": 16.0,
+    "games": 29.0,
+    "sets": 3.0,
+    "set_1_games": 4.0,
+    "set_2_games": 6.0,
+    "set_3_games": 6.0,
+    "total_games": 16.0,
+    "sets_won": 2.0
+   }
+  }
+ ],
+ "next_before": "2026-12-14T15:55:00Z",
+ "season_loaded": null
+}

@@ -47,7 +47,12 @@ BOXSCORE_KEYS: dict[str, dict[str, list[str]]] = {
         "Blocked Shots": ["blocked_shots"], "Hits": ["hits"],
     },
     "EPL": _SOCCER, "UCL": _SOCCER, "LALIGA": _SOCCER, "BUNDESLIGA": _SOCCER,
+    # Tennis: `games_w` = games the player won (2026-12-18: Pigato 12-5 -> games_w 12, games 17).
+    "TENNIS": {"Total Games Won": ["games_w"]},
 }
+# College box scores use the same keys as the pros (verified 2026-12-18).
+BOXSCORE_KEYS["CBB"] = BOXSCORE_KEYS["NBA"]
+BOXSCORE_KEYS["CFB"] = BOXSCORE_KEYS["NFL"]
 
 
 def stat_value(league: str, stat_type: str, stats: dict) -> tuple[float | None, str | None]:

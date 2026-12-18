@@ -75,3 +75,16 @@ No predictive model or LLM in the math. Never use "lock"/"guaranteed".
   kept out of /best + alerts. Team codes differ per league between feeds (`news.TEAM_ALIASES`).
 - `movement.py`: in-memory fair-% history per projection (resets on restart and when PrizePicks moves
   its line). Alerts also fire on passing picks whose fair % rose `movement.alert_min_move`.
+
+## CBB, CFB, tennis + per-league cadence (added 2026-12-18, owner request)
+- PrizePicks ids CBB 20, CFB 15, TENNIS 5. PropLine market keys and box-score keys are the same as
+  NBA/NFL (YAML anchors in stat_map.yaml/config.yaml; `BOXSCORE_KEYS` aliases). Verified live.
+- CBB books post mostly one-sided ladders -> `allow_one_sided: true` (Option A, as EPL).
+- Tennis: only "Total Games Won" -> `player_games_won` (Pinnacle posts it; outcome description is the
+  player). Grading key `games_w`. Tennis starts slip ("followed by"): `game_match_hours_by_league`.
+- `pipeline.refresh(odds_cache=...)`: per-league odds cadence (`league_minutes`, `odds_due`);
+  `LeagueConfig.active_minutes` caps tennis at 30. Cached leagues are priced as of their fetch time.
+  Leagues with no mapped stat on the board make no request.
+- Esports: PropLine esports props come only from DFS apps; free esports APIs found (Cito, KashRock,
+  Flash Props) also mirror DFS boards, and Pinnacle's own API closed to the public in 2025.
+  Table tennis has no player props. Not supported.

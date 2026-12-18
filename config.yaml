@@ -17,6 +17,14 @@ leagues:
   BUNDESLIGA: {prizepicks_league_ids: [533], odds_sport_key: soccer_bundesliga, sport: soccer, enabled: false, allow_one_sided: true}
   UFC:        {prizepicks_league_ids: [12],  odds_sport_key: mma_ufc, sport: mma}
   BOXING:     {prizepicks_league_ids: [42],  odds_sport_key: boxing, sport: boxing}
+  # Added 2026-12-18 (owner request). Shapes verified against live PropLine odds.
+  # CBB: no Pinnacle; Fliff/DraftKings/FanDuel/theScore/Courtside, ~5 games/day priced.
+  # CFB: ~20 books (bowl season). TENNIS: only "Total Games Won" is priced per
+  # player (Pinnacle posts it); match totals and break points come from DFS apps only.
+  CBB:        {prizepicks_league_ids: [20],  odds_sport_key: basketball_ncaab, sport: basketball, allow_one_sided: true}
+  CFB:        {prizepicks_league_ids: [15],  odds_sport_key: football_ncaaf, sport: football}
+  # Tennis plays around the clock, so its fast pace is capped at 30 min to save quota.
+  TENNIS:     {prizepicks_league_ids: [5],   odds_sport_key: tennis, sport: tennis, active_minutes: 30}
   # Period leagues (NBA1H=84, NBA1Q=192, NFL1H=35, NHL1P=227, ...) exist on
   # PrizePicks but books rarely post matching period player props. Add them
   # here later if the odds source covers them.
@@ -98,7 +106,7 @@ one_sided:
 # These dispersions are rough, tunable assumptions.
 distributions:
   normal:
-    NBA:
+    NBA: &nba_dist
       player_points: {sqrt: 1.6}
       player_rebounds: {sqrt: 1.3}
       player_assists: {sqrt: 1.3}
@@ -108,7 +116,7 @@ distributions:
       player_points_rebounds_assists: {sqrt: 1.7}
       player_field_goals_attempted: {sqrt: 1.2}
       player_twos_attempted: {sqrt: 1.2}
-    NFL:
+    NFL: &nfl_dist
       player_pass_yds: {cv: 0.30}
       player_pass_rush_yds: {cv: 0.30}
       player_rush_yds: {cv: 0.55}
@@ -122,6 +130,10 @@ distributions:
       player_rush_attempts: {cv: 0.35}
     NHL:
       goalie_saves: {sqrt: 1.1}
+    CBB: *nba_dist
+    CFB: *nfl_dist
+    TENNIS:
+      player_games_won: {sqrt: 1.0}
 
 propline:
   base_url: https://api.prop-line.com/v1
@@ -147,6 +159,8 @@ grading:
   give_up_hours: 48            # no box score by then -> void (likely did not play)
   max_players_per_run: 60      # 1 PropLine request each
   game_match_hours: 3          # PrizePicks start vs box-score commence time
+  game_match_hours_by_league:
+    TENNIS: 10                 # "followed by" matches start hours late; one singles match/day
 
 alerts:
   default_min_edge: 0.03       # /alerts can change it per server
@@ -169,6 +183,8 @@ gamelines:
   lookahead_hours: 36
   odds_max_age_minutes: 15
   cache_minutes: 10            # each refresh costs 1 PropLine request per league
+  # Hundreds of college/tennis games (incl. minor tours) would bury the rest; ask for them by name.
+  not_in_default: [CBB, TENNIS]
 
 # Injury reports + starting lineups (PropLine free tier). Context only; never changes fair %.
 news:

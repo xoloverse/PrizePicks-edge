@@ -51,6 +51,7 @@ class LeagueConfig(BaseModel):
     sport: str
     enabled: bool = True
     allow_one_sided: bool = False
+    active_minutes: int | None = None   # cap on the fast refresh pace for this league
 
 
 class PrizePicksConfig(BaseModel):
@@ -130,6 +131,10 @@ class Grading(BaseModel):
     give_up_hours: float = 48
     max_players_per_run: int = 60
     game_match_hours: float = 3
+    game_match_hours_by_league: dict[str, float] = Field(default_factory=dict)
+
+    def match_hours(self, league: str) -> float:
+        return self.game_match_hours_by_league.get(league, self.game_match_hours)
 
 
 class Alerts(BaseModel):
@@ -143,6 +148,8 @@ class GameLines(BaseModel):
     lookahead_hours: float = 36
     odds_max_age_minutes: float = 15
     cache_minutes: float = 10
+    # Leagues left out when /gamelines is run without a league (still available by name).
+    not_in_default: list[str] = Field(default_factory=list)
 
 
 class News(BaseModel):

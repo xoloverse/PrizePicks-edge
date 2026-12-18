@@ -93,7 +93,7 @@ def decide(pick: PickRow, payload: dict, now: datetime, config: AppConfig) -> De
     """Pure decision for one pick given the player's game-log payload. None = try again later."""
     gc = config.grading
     give_up = now >= pick.start_time + timedelta(hours=gc.give_up_hours)
-    game = find_game(payload.get("games") or [], pick.start_time, gc.game_match_hours)
+    game = find_game(payload.get("games") or [], pick.start_time, gc.match_hours(pick.league))
     if game is None:
         if not give_up:
             return None

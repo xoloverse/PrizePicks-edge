@@ -8,8 +8,16 @@ There is **no predictive model and no AI in the math**: every number comes from 
 The bot never calls a pick a "lock". Every reply carries:
 *"Odds-based estimates, not guarantees. For entertainment. Play responsibly."*
 
-Leagues: NBA, NFL, NHL and EPL are priced. UFC and boxing lines are fetched, but PropLine has no
-fighter stat props to price them with. UCL, La Liga and Bundesliga are in `config.yaml` but turned off.
+Leagues: NBA, NFL, NHL, EPL, college basketball (CBB), college football (CFB) and tennis are priced.
+- **CBB:** priced mostly from one-sided "N+" ladders (DraftKings, Courtside, Fliff), so these picks
+  are tagged *estimated* like EPL and need extra edge. Books only cover a handful of games a day.
+- **Tennis:** only "Total Games Won" is priced; Pinnacle posts it. Total Games, Total Sets and Tie
+  Breaks are match totals with no player name on the book side, and Break Points Won is posted
+  only by DFS apps, so those can't be priced.
+- **UFC and boxing:** lines are fetched, but PropLine has no fighter stat props to price them with.
+- **Off:** UCL, La Liga and Bundesliga are in `config.yaml` but turned off.
+- **Esports and table tennis:** not supported. No free source posts sharp sportsbook prices for
+  esports player props (checked 2026-12-18); the free feeds only copy DFS apps' own lines.
 
 ## Commands
 
@@ -53,8 +61,10 @@ All commands are slash commands, registered only in your server (`DISCORD_GUILD_
    player game log. A stat exactly on an integer line is a push. No box score after 48 hours is a
    void. A stat the feed doesn't report is marked "ungraded" and is never assumed to be 0.
 
-Refreshes run every 10 minutes when a game on the board starts within 6 hours, otherwise hourly.
-That stays inside PropLine's free 1,000 requests a day. Raw odds snapshots are kept 2 days and
+Each league is refreshed on its own pace: every 10 minutes when one of its games starts within
+6 hours, otherwise hourly (tennis at most every 30 minutes, since it plays around the clock). A
+league whose board has no priceable stat costs no request. That stays inside PropLine's free 1,000
+requests a day. Raw odds snapshots are kept 2 days and
 PrizePicks snapshots 7 days. Picks, grades and entries are kept for good.
 
 ### `/gamelines`
@@ -62,7 +72,8 @@ PrizePicks snapshots 7 days. Picks, grades and entries are kept for good.
 PrizePicks has no team bets, so this is a separate sportsbook tool. Win chances come from
 Pinnacle's moneyline with the vig removed, or from the average of 3+ books when Pinnacle has no
 line. "Best price" only considers the books in `gamelines.books`; use `book:` for just yours.
-Each call fetches at most one PropLine request per league, cached for 10 minutes. The parlay view
+Each call fetches at most one PropLine request per league, cached for 10 minutes. Without
+`league:` it skips CBB and tennis (hundreds of games); name them to see them. The parlay view
 shows the honest chance that every leg hits. It assumes the games are independent.
 
 ## 1. Create the Discord bot
