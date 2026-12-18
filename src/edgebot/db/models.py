@@ -110,6 +110,8 @@ class Entry(Base):
     ev: Mapped[float] = mapped_column(Float)                 # expected return per 1 unit staked
     power_ev: Mapped[float | None] = mapped_column(Float)
     flex_ev: Mapped[float | None] = mapped_column(Float)
+    boost: Mapped[float | None] = mapped_column(Float)           # promo boost, e.g. 0.25 = +25%
+    boost_mode: Mapped[str | None] = mapped_column(String(8))     # payout | profit
     legs: Mapped[list["EntryLeg"]] = relationship(back_populates="entry", cascade="all, delete-orphan")
 
 

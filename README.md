@@ -19,7 +19,7 @@ All commands are slash commands, registered only in your server (`DISCORD_GUILD_
 |---|---|
 | `/picks [league] [min_edge]` | Top picks by edge (fair win % minus break-even) |
 | `/player <name>` | Every current prop for one player, with fair % and why a prop couldn't be priced |
-| `/best [size 2-6] [auto\|power\|flex]` | Best entry of that size from any sport, with its expected value per $1 |
+| `/best [size 2-6] [auto\|power\|flex] [boost] [boost_on]` | Best entry of that size from any sport, with its expected value per $1. `boost:25` applies a +25% PrizePicks promo (to the whole payout, or `boost_on:profit` for winnings only) |
 | `/gamelines [winners\|value\|parlay] [league] [legs] [book]` | Sportsbook moneyline/spread/total: each team's fair win %, prices that beat Pinnacle, or the chance a parlay of the likeliest winners all hits |
 | `/results [days]` | Track record of everything the bot posted, graded against box scores |
 | `/alerts on\|off [min_edge] [channel]` | Post each new pick at or above an edge once (default +3%) |

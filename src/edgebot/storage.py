@@ -48,7 +48,7 @@ def record_posted_picks(picks: list[PricedPick]) -> int:
     return new
 
 
-def record_entry(plan) -> int:
+def record_entry(plan, boost: float | None = None, boost_mode: str | None = None) -> int:
     """Store a recommended entry and its legs (legs are stored as posted picks first).
     The same legs + type suggested again within 24h reuse the earlier entry, so /results
     counts each distinct suggestion once. Returns the entry id."""
@@ -65,13 +65,15 @@ def record_entry(plan) -> int:
             pick_ids.append(pick.id)
         recent = s.execute(
             select(Entry).where(Entry.created_at >= now - timedelta(hours=24),
-                                Entry.entry_type == plan.entry_type, Entry.size == plan.size)
+                                Entry.entry_type == plan.entry_type, Entry.size == plan.size,
+                                Entry.boost.is_(boost) if not boost else Entry.boost == boost)
         ).scalars().all()
         for e in recent:
             if sorted(l.pick_id for l in e.legs) == sorted(pick_ids):
                 return e.id
         entry = Entry(created_at=now, size=plan.size, entry_type=plan.entry_type, ev=plan.ev,
-                      power_ev=plan.power_ev, flex_ev=plan.flex_ev)
+                      power_ev=plan.power_ev, flex_ev=plan.flex_ev, boost=boost or None,
+                      boost_mode=boost_mode if boost else None)
         entry.legs = [EntryLeg(pick_id=pid) for pid in pick_ids]
         s.add(entry)
         s.flush()

@@ -18,6 +18,26 @@ def power_multiplier(payouts: Payouts, n: int) -> float:
     return payouts.power[n]
 
 
+def boosted(payouts: Payouts, boost: float, mode: str = "payout") -> Payouts:
+    """Apply a PrizePicks promo boost (e.g. 0.25 for +25%) to every paying outcome.
+
+    mode "payout": multiplier x (1 + boost)          e.g. 5x -> 6.25x
+    mode "profit": 1 + (multiplier - 1) x (1 + boost) e.g. 5x -> 6x (only the winnings are boosted)
+    Outcomes that pay 0 stay 0; partial Flex refunds (< 1x) are boosted the same way, which is
+    how we read most promos - check the promo's terms in the app.
+    """
+    if not boost:
+        return payouts
+
+    def f(m: float) -> float:
+        if m <= 0:
+            return m
+        return m * (1 + boost) if mode == "payout" else 1 + (m - 1) * (1 + boost) if m > 1 else m
+
+    return Payouts(power={n: f(m) for n, m in payouts.power.items()},
+                   flex={n: {k: f(m) for k, m in t.items()} for n, t in payouts.flex.items()})
+
+
 def entry_ev(probs: list[float], entry_type: str, payouts: Payouts) -> float:
     """Expected return per 1 unit staked (1.0 = break-even, 1.10 = +10%)."""
     n = len(probs)

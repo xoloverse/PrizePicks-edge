@@ -91,3 +91,30 @@ def test_record_entry(tmp_path):
     with session_scope() as s:
         e = s.get(Entry, eid)
         assert e.size == 6 and len(e.legs) == 6 and e.entry_type == plan.entry_type
+
+
+def test_boosted_payouts_and_ev():
+    from edgebot.pricing.payouts import boosted, entry_ev
+    from edgebot.settings import load_payouts
+    pay = load_payouts(ROOT / "payouts.yaml")
+    up = boosted(pay, 0.25, "payout")
+    assert up.power[3] == pytest.approx(pay.power[3] * 1.25)
+    assert up.flex[6][4] == pytest.approx(pay.flex[6][4] * 1.25)
+    pr = boosted(pay, 0.25, "profit")
+    assert pr.power[3] == pytest.approx(1 + (pay.power[3] - 1) * 1.25)
+    assert pr.flex[6][4] == pay.flex[6][4]            # a 0.4x partial refund has no profit to boost
+    assert boosted(pay, 0.0) is pay
+    probs = [0.56] * 6
+    assert entry_ev(probs, "power", up) == pytest.approx(entry_ev(probs, "power", pay) * 1.25)
+
+
+def test_boost_screen_and_settlement(tmp_path):
+    from edgebot.bot import embeds
+    from edgebot.grading.results import settle_entry
+    from edgebot.pricing.payouts import boosted
+    from edgebot.settings import load_payouts
+    pay = load_payouts(ROOT / "payouts.yaml")
+    assert settle_entry("power", ["won"] * 3 + ["push"] * 3, boosted(pay, 0.7, "payout")) == pytest.approx(
+        pay.power[3] * 1.7)
+    d = embeds.best_embed(None, size=6, requested_type="auto", refreshed_at=None).to_dict()
+    assert "boost" not in str(d).lower()

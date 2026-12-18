@@ -221,7 +221,8 @@ def find_player_rows(name: str, matched: list[MatchedProp], picks: list[PricedPi
 
 
 def best_embed(plan, *, size: int, requested_type: str, refreshed_at: datetime | None,
-               now: datetime | None = None) -> discord.Embed:
+               now: datetime | None = None, boost: float = 0.0, boost_mode: str = "payout",
+               unboosted_ev: float | None = None) -> discord.Embed:
     now = now or datetime.now(timezone.utc)
     if plan is None:
         e = discord.Embed(title=f"Best {size}-pick entry", color=COLOR_WARN,
@@ -239,6 +240,10 @@ def best_embed(plan, *, size: int, requested_type: str, refreshed_at: datetime |
         alt.append(f"Flex {plan.flex_ev:.3f}")
     lines.append("EV by type: " + " · ".join(alt)
                  + (" → recommended: **" + plan.entry_type.title() + "**" if requested_type == "auto" else ""))
+    if boost:
+        lines.append(f"🎁 Includes a **+{boost:.0%} {boost_mode} boost**"
+                     + (f" (without it: {unboosted_ev:.3f})" if unboosted_ev is not None else "")
+                     + ". Check the promo's terms and max payout in the app.")
     if not plus:
         lines.append("⚠️ **No +EV entry of this size right now.** This is the least-bad option.")
     elif not plan.all_legs_pass:

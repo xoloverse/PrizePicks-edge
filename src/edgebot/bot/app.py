@@ -27,6 +27,7 @@ from ..providers.lines import LinesProvider, filter_props, make_lines_provider
 from ..providers.odds.propline import PropLineOddsProvider
 from ..settings import AppConfig, Payouts, Settings, get_config, get_payouts, get_settings
 from ..pricing.entries import build_best_entry
+from ..pricing.payouts import boosted, entry_ev
 from .. import gamelines as gl
 from ..movement import MovementTracker
 from ..news import NewsBoard, parse_injuries, parse_lineups
@@ -384,10 +385,14 @@ def register_commands(bot: EdgeBot) -> None:
         await interaction.followup.send(embed=embeds.player_embed(display, rows, bot.state.refreshed_at))
 
     @tree.command(name="best", description="Best PrizePicks entry of a given size, any sport, with its EV")
-    @app_commands.describe(size="Number of picks (2-6)", type="power, flex, or auto (higher EV)")
-    @app_commands.choices(type=[app_commands.Choice(name=t, value=t) for t in ("auto", "power", "flex")])
+    @app_commands.describe(size="Number of picks (2-6)", type="power, flex, or auto (higher EV)",
+                           boost="PrizePicks promo boost in %, e.g. 25 for +25%",
+                           boost_on="payout = whole payout boosted (default) · profit = only the winnings")
+    @app_commands.choices(type=[app_commands.Choice(name=t, value=t) for t in ("auto", "power", "flex")],
+                          boost_on=[app_commands.Choice(name=t, value=t) for t in ("payout", "profit")])
     async def best_cmd(interaction: discord.Interaction, size: app_commands.Range[int, 2, 6] = 6,
-                       type: str = "auto") -> None:
+                       type: str = "auto", boost: app_commands.Range[float, 0.0, 300.0] = 0.0,
+                       boost_on: str = "payout") -> None:
         if not _guard(bot, interaction):
             await interaction.response.send_message("This is a private bot.", ephemeral=True)
             return
@@ -398,15 +403,22 @@ def register_commands(bot: EdgeBot) -> None:
             await interaction.followup.send(f"No Flex payout for {size} picks; Flex is {sorted(bot.payouts.flex)}.",
                                             ephemeral=True)
             return
-        plan = build_best_entry(bot.entry_pool(bot.state.result.picks), size, type, bot.payouts,
+        b = boost / 100
+        payouts = boosted(bot.payouts, b, boost_on)
+        plan = build_best_entry(bot.entry_pool(bot.state.result.picks), size, type, payouts,
                                 max_per_game=bot.config.thresholds.max_legs_per_game)
+        plain_ev = None
         if plan is not None:
+            if b:
+                probs = [l.fair_prob for l in plan.legs]
+                plain_ev = entry_ev(probs, plan.entry_type, bot.payouts)
             try:
-                await asyncio.to_thread(record_entry, plan)
+                await asyncio.to_thread(record_entry, plan, b or None, boost_on)
             except Exception:
                 log.exception("Could not record entry")
         await interaction.followup.send(embed=embeds.best_embed(
-            plan, size=size, requested_type=type, refreshed_at=bot.state.refreshed_at))
+            plan, size=size, requested_type=type, refreshed_at=bot.state.refreshed_at,
+            boost=b, boost_mode=boost_on, unboosted_ev=plain_ev))
 
     gl_leagues = [lg for lg in leagues if bot.config.leagues[lg].odds_sport_key]
 

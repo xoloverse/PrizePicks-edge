@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 
 from ..db import session_scope
 from ..db.models import Entry, EntryLeg, Grade, Pick
+from ..pricing.payouts import boosted
 from ..settings import Payouts
 
 DECIDED = ("won", "lost")
@@ -118,7 +119,8 @@ def summarize(days: int, payouts: Payouts, now: datetime | None = None, recent: 
             if "pending" in results:
                 out.entries.pending += 1
                 continue
-            mult = settle_entry(e.entry_type, results, payouts)
+            pay = boosted(payouts, e.boost, e.boost_mode or "payout") if e.boost else payouts
+            mult = settle_entry(e.entry_type, results, pay)
             if mult is None:      # a leg can't be graded from our source
                 continue
             out.entries.settled += 1
